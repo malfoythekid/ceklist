@@ -1,0 +1,18 @@
+CREATE DATABASE IF NOT EXISTS ceklist_db;
+USE ceklist_db;
+
+CREATE TABLE IF NOT EXISTS tugas (
+  id INT AUTO_INCREMENT PRIMARY KEY,
+  judul VARCHAR(150) NOT NULL,
+  catatan TEXT,
+  tenggat DATETIME NOT NULL,
+  urgensi ENUM('rendah','sedang','tinggi') DEFAULT 'sedang',
+  selesai BOOLEAN DEFAULT FALSE,
+  waktu_selesai DATETIME NULL,
+  dibuat_pada TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+);
+
+INSERT INTO tugas (judul, catatan, tenggat, urgensi, selesai, waktu_selesai) VALUES
+('Laporan PAM', 'Bab use case', '2026-12-16 23:59:00', 'tinggi', FALSE, NULL),
+('Kuis Basis Data', NULL, '2026-12-10 08:00:00', 'sedang', FALSE, NULL),
+('Beli buku', NULL, '2026-11-20 17:00:00', 'rendah', TRUE, '2026-11-19 10:00:00');
