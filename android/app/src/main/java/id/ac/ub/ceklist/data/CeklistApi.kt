@@ -11,4 +11,10 @@ interface CeklistApi {
 
     @PATCH("tugas/{id}/status")
     suspend fun ubahStatus(@Path("id") id: Int, @Body body: UbahStatusRequest): PesanResponse
+
+    // UC-1: Tambah tugas
+    @POST("tugas")
+    suspend fun tambahTugas(
+        @Body body: TambahTugasRequest
+    ): TambahTugasResponse
 }
