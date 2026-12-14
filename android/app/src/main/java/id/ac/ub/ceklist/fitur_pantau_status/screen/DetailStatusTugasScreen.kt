@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -50,9 +51,7 @@ import id.ac.ub.ceklist.ui.theme.CeklistBackground
 import id.ac.ub.ceklist.ui.theme.CeklistBlue
 import id.ac.ub.ceklist.ui.theme.CeklistBorder
 import id.ac.ub.ceklist.ui.theme.CeklistSurface
-import id.ac.ub.ceklist.ui.theme.DeepBlue
 import id.ac.ub.ceklist.ui.theme.HighBackground
-import id.ac.ub.ceklist.ui.theme.LightBlue
 import id.ac.ub.ceklist.ui.theme.LowBackground
 import id.ac.ub.ceklist.ui.theme.MutedText
 import id.ac.ub.ceklist.ui.theme.PriorityHigh
@@ -240,14 +239,26 @@ private fun KartuInfoTugas(tugas: Tugas) {
 
         HorizontalDivider(color = CeklistBorder)
 
-        BarisInfo(ikon = JenisIkon.BENDERA, label = "Prioritas") {
-            LabelPrioritas(urgensi = tugas.urgensi)
+        // Nilai prioritas bergaya sama dengan baris lain; warnanya cukup di bendera kiri
+        val prioritas = gayaPrioritas(tugas.urgensi)
+        BarisInfo(
+            ikon = JenisIkon.BENDERA_PENUH,
+            label = "Prioritas",
+            warnaIkon = prioritas.warnaBendera
+        ) {
+            Text(
+                text = prioritas.teks,
+                style = MaterialTheme.typography.bodyLarge,
+                color = PrimaryText
+            )
         }
 
         HorizontalDivider(color = CeklistBorder)
 
         BarisInfo(ikon = JenisIkon.DOKUMEN, label = "Deskripsi") {
-            val catatan = tugas.catatan
+            // Samakan semua jenis "Enter" (\r\n atau \r dari keyboard laptop/emulator) menjadi \n
+            // supaya baris baru selalu tampil sebagai baris baru.
+            val catatan = tugas.catatan?.replace("\r\n", "\n")?.replace('\r', '\n')
             Text(
                 text = if (catatan.isNullOrBlank()) "Tidak ada deskripsi" else catatan,
                 style = MaterialTheme.typography.bodyLarge,
@@ -317,6 +328,7 @@ private fun KartuPutih(isi: @Composable () -> Unit) {
 private fun BarisInfo(
     ikon: JenisIkon,
     label: String,
+    warnaIkon: Color = SecondaryText,
     isi: @Composable () -> Unit
 ) {
     Row(
@@ -331,7 +343,7 @@ private fun BarisInfo(
                 .background(CeklistBackground, CircleShape),
             contentAlignment = Alignment.Center
         ) {
-            IkonUc2(jenis = ikon, warna = SecondaryText, ukuran = 20.dp)
+            IkonUc2(jenis = ikon, warna = warnaIkon, ukuran = 20.dp)
         }
         Column(
             modifier = Modifier.weight(1f),
@@ -351,7 +363,7 @@ fun LabelStatusTugas(statusDariServer: String) {
     val gaya = when (statusDariServer) {
         "selesai" -> GayaStatus("Selesai", JenisIkon.CENTANG, PriorityLow, LowBackground)
         "overdue" -> GayaStatus("Terlambat", JenisIkon.PERINGATAN, PriorityHigh, HighBackground)
-        else -> GayaStatus("Belum selesai", JenisIkon.JAM, DeepBlue, LightBlue)
+        else -> GayaStatus("Belum selesai", JenisIkon.JAM, WarnaOranyeBelumTeks, WarnaOranyeBelumLembut)
     }
 
     Surface(shape = RoundedCornerShape(50), color = gaya.latar) {
@@ -400,6 +412,8 @@ private fun TombolUbahStatus(
                             contentColor = CeklistBlue
                         )
                     ) {
+                        IkonUc2(jenis = JenisIkon.PENSIL, warna = CeklistBlue, ukuran = 18.dp)
+                        Spacer(Modifier.width(8.dp))
                         Text("Edit", style = MaterialTheme.typography.labelLarge)
                     }
                 }
@@ -416,6 +430,8 @@ private fun TombolUbahStatus(
                             contentColor = PriorityHigh
                         )
                     ) {
+                        IkonUc2(jenis = JenisIkon.SAMPAH, warna = PriorityHigh, ukuran = 18.dp)
+                        Spacer(Modifier.width(8.dp))
                         Text("Hapus", style = MaterialTheme.typography.labelLarge)
                     }
                 }

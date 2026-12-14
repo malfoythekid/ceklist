@@ -7,6 +7,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavType
 import androidx.navigation.compose.NavHost
@@ -96,11 +97,52 @@ class MainActivity : ComponentActivity() {
 
                     // UC-2: daftar status tugas
                     composable(RuteNavigasi.PANTAU_STATUS) {
+
+                        var tampilTambahTugas by rememberSaveable {
+                            mutableStateOf(false)
+                        }
+
+                        val catatViewModel: CatatTugasViewModel = viewModel()
+
+                        val pantauViewModel: PantauStatusViewModel = viewModel()
+
                         DaftarStatusTugasScreen(
                             onBukaDetailTugas = { idTugas ->
                                 navController.navigate(RuteNavigasi.detailStatus(idTugas))
-                            }
+                            },
+
+                            // Tombol "Beranda" di bar bawah
+                            onKeBeranda = {
+                                navController.popBackStack(RuteNavigasi.BERANDA, inclusive = false)
+                            },
+
+                            // Tombol "+" di bar bawah
+                            onTambahTugas = {
+                                catatViewModel.resetFormulir()
+                                tampilTambahTugas = true
+                            },
+
+                            pantauStatusViewModel = pantauViewModel
                         )
+
+                        // Bottom sheet tambah tugas (UC-1) juga bisa dibuka dari halaman Tugas
+                        if (tampilTambahTugas) {
+
+                            CatatTugasScreen(
+                                onKembali = {
+                                    tampilTambahTugas = false
+                                },
+
+                                onBerhasil = {
+                                    tampilTambahTugas = false
+
+                                    // Memperbarui daftar tugas
+                                    pantauViewModel.muatDaftarTugas()
+                                },
+
+                                catatTugasViewModel = catatViewModel
+                            )
+                        }
                     }
 
                     // UC-2: detail tugas, idTugas dikirim lewat argumen route
@@ -116,6 +158,16 @@ class MainActivity : ComponentActivity() {
 
                         val idTugas =
                             backStackEntry.arguments?.getInt("idTugas") ?: 0
+
+                        // Kembali satu layar, tapi hanya sekali. Mencegah layar kosong
+                        // kalau tombol kembali ditekan dua kali atau bersamaan dengan hapus.
+                        fun kembaliDariDetail() {
+                            if (backStackEntry.lifecycle.currentState == Lifecycle.State.RESUMED) {
+                                if (!navController.popBackStack()) {
+                                    navController.navigate(RuteNavigasi.BERANDA)
+                                }
+                            }
+                        }
 
                         val detailViewModel: DetailStatusTugasViewModel = viewModel()
                         val catatViewModel: CatatTugasViewModel = viewModel()
@@ -136,7 +188,7 @@ class MainActivity : ComponentActivity() {
                             idTugas = idTugas,
 
                             onKembali = {
-                                navController.popBackStack()
+                                kembaliDariDetail()
                             },
 
                             onEdit = { id ->
@@ -192,7 +244,9 @@ class MainActivity : ComponentActivity() {
 
                                 onBerhasil = {
                                     tampilHapus = false
-                                    navController.popBackStack()
+                                    // Tugas sudah tidak ada, jadi tutup halaman detail.
+                                    // Daftar/Beranda otomatis memuat ulang saat tampil lagi.
+                                    kembaliDariDetail()
                                 },
 
                                 hapusTugasViewModel = hapusViewModel
