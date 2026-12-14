@@ -8,7 +8,9 @@ data class Tugas(
     val urgensi: String,
     val selesai: Int,
     val waktu_selesai: String?,
-    val status: String
+    val status: String,
+    // UC-2: waktu tugas dibuat (kolom dibuat_pada di database), boleh kosong
+    val dibuat_pada: String? = null
 )
 
 data class UbahStatusRequest(val selesai: Boolean)
