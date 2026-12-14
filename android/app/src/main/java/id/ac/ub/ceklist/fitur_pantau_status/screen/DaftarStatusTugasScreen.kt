@@ -1,7 +1,25 @@
 package id.ac.ub.ceklist.fitur_pantau_status.screen
 
-import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.LocalIndication
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsPressedAsState
+import androidx.compose.runtime.remember
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.tween
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.foundation.Canvas
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.lerp
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -14,7 +32,9 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
@@ -24,7 +44,6 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
@@ -36,14 +55,15 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextDecoration
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -54,13 +74,8 @@ import id.ac.ub.ceklist.fitur_pantau_status.viewmodel.PantauStatusViewModel
 import id.ac.ub.ceklist.ui.theme.CeklistBackground
 import id.ac.ub.ceklist.ui.theme.CeklistBlue
 import id.ac.ub.ceklist.ui.theme.CeklistBorder
-import id.ac.ub.ceklist.ui.theme.CeklistNeutral
 import id.ac.ub.ceklist.ui.theme.CeklistSurface
-import id.ac.ub.ceklist.ui.theme.DeepBlue
-import id.ac.ub.ceklist.ui.theme.HighBackground
 import id.ac.ub.ceklist.ui.theme.LightBlue
-import id.ac.ub.ceklist.ui.theme.LowBackground
-import id.ac.ub.ceklist.ui.theme.MediumBackground
 import id.ac.ub.ceklist.ui.theme.MutedText
 import id.ac.ub.ceklist.ui.theme.PriorityHigh
 import id.ac.ub.ceklist.ui.theme.PriorityLow
@@ -99,7 +114,9 @@ fun DaftarStatusTugasScreen(
     )
 
     // Tugas hasil filter disusun jadi baris-baris (judul kelompok + item)
-    val barisDaftar = susunBarisDaftar(uiState.daftarTugas, uiState.filterAktif)
+    // Filter dilakukan langsung di HP dari data semua tugas, jadi daftar berubah instan
+    // saat kartu ditekan (tidak perlu menunggu jawaban server).
+    val barisDaftar = susunBarisDaftar(semua, uiState.filterAktif)
 
     Scaffold(
         containerColor = CeklistBackground,
@@ -127,8 +144,8 @@ fun DaftarStatusTugasScreen(
 
             // KARTU RINGKASAN 2 x 2 (sekaligus tombol filter)
             item {
-                Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                    Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Row(horizontalArrangement = Arrangement.spacedBy(14.dp)) {
                         KartuRingkasan(
                             filter = FilterStatusTugas.SEMUA,
                             jumlah = jumlahPerFilter.getValue(FilterStatusTugas.SEMUA),
@@ -144,7 +161,7 @@ fun DaftarStatusTugasScreen(
                             modifier = Modifier.weight(1f)
                         )
                     }
-                    Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                    Row(horizontalArrangement = Arrangement.spacedBy(14.dp)) {
                         KartuRingkasan(
                             filter = FilterStatusTugas.SELESAI,
                             jumlah = jumlahPerFilter.getValue(FilterStatusTugas.SELESAI),
@@ -161,25 +178,14 @@ fun DaftarStatusTugasScreen(
                         )
                     }
                 }
-                Spacer(Modifier.height(16.dp))
+                Spacer(Modifier.height(4.dp))
             }
 
-            // Garis loading tipis saat memuat ulang (data lama tetap terlihat)
-            if (uiState.sedangMemuat && uiState.daftarTugas.isNotEmpty()) {
-                item {
-                    LinearProgressIndicator(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(horizontal = 24.dp, vertical = 4.dp),
-                        color = CeklistBlue,
-                        trackColor = LightBlue
-                    )
-                }
-            }
+            item(key = "jarak_daftar") { Spacer(Modifier.height(12.dp)) }
 
             when {
                 // Pertama kali memuat: loading di tengah
-                uiState.sedangMemuat && uiState.daftarTugas.isEmpty() -> item {
+                uiState.sedangMemuat && semua.isEmpty() -> item {
                     Box(
                         modifier = Modifier
                             .fillMaxWidth()
@@ -208,6 +214,8 @@ fun DaftarStatusTugasScreen(
                 ) { index, baris ->
                     Box(
                         modifier = Modifier
+                            // Animasi halus saat tugas pindah kelompok (misalnya setelah dicentang)
+                            .animateItem()
                             .fillMaxWidth()
                             .background(
                                 CeklistSurface,
@@ -227,12 +235,20 @@ fun DaftarStatusTugasScreen(
                             )
 
                             // Rata kiri, sejajar dengan judul kelompok
-                            is BarisDaftar.Kosong -> Text(
-                                text = "Tidak ada tugas",
-                                style = MaterialTheme.typography.bodyMedium,
-                                color = MutedText,
-                                modifier = Modifier.padding(vertical = 10.dp)
-                            )
+                            // Tingginya sama dengan satu baris tugas, jadi kelompok tidak
+                            // memendek/memanjang saat tugas masuk atau keluar.
+                            is BarisDaftar.Kosong -> Box(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .height(TINGGI_BARIS_TUGAS),
+                                contentAlignment = Alignment.CenterStart
+                            ) {
+                                Text(
+                                    text = "Tidak ada tugas",
+                                    style = MaterialTheme.typography.bodyMedium,
+                                    color = MutedText
+                                )
+                            }
 
                             is BarisDaftar.Item -> ItemStatusTugas(
                                 tugas = baris.tugas,
@@ -250,24 +266,26 @@ fun DaftarStatusTugasScreen(
 
 /* ---------------------- Kartu ringkasan (filter) ---------------------- */
 
-/** Warna, ikon, dan teks untuk tiap kartu ringkasan. */
+/**
+ * Warna, ikon, dan teks untuk tiap kartu ringkasan.
+ * Warna "deep" yang berkesan eksklusif, dengan gradasi halus dari gelap ke lebih gelap.
+ */
 private data class GayaKartu(
     val label: String,
     val ikon: JenisIkon,
-    val warnaKuat: Color,
-    val warnaKuat2: Color,
-    val warnaLembut: Color
+    val warna: Color,
+    val warnaGelap: Color
 )
 
 private fun gayaKartu(filter: FilterStatusTugas): GayaKartu = when (filter) {
     FilterStatusTugas.SEMUA ->
-        GayaKartu("Semua", JenisIkon.DAFTAR, DeepBlue, CeklistBlue, LightBlue)
+        GayaKartu("Semua", JenisIkon.DAFTAR, Color(0xFF1E40AF), Color(0xFF1E3A8A)) // navy
     FilterStatusTugas.BELUM_SELESAI ->
-        GayaKartu("Belum selesai", JenisIkon.JAM, WarnaAbuGelap, Color(0xFF5B677A), CeklistNeutral)
+        GayaKartu("Belum selesai", JenisIkon.JAM, Color(0xFFC2410C), Color(0xFF9A3412)) // oranye bakar
     FilterStatusTugas.SELESAI ->
-        GayaKartu("Selesai", JenisIkon.CENTANG, PriorityLow, Color(0xFF2E9E66), LowBackground)
+        GayaKartu("Selesai", JenisIkon.CENTANG, Color(0xFF047857), Color(0xFF065F46)) // emerald tua
     FilterStatusTugas.OVERDUE ->
-        GayaKartu("Terlambat", JenisIkon.PERINGATAN, WarnaMerahGelap, PriorityHigh, HighBackground)
+        GayaKartu("Terlambat", JenisIkon.PERINGATAN, Color(0xFFB91C1C), Color(0xFF991B1B)) // crimson
 }
 
 @Composable
@@ -281,67 +299,133 @@ private fun KartuRingkasan(
     val gaya = gayaKartu(filter)
     val bentuk = RoundedCornerShape(24.dp)
 
-    // Kartu terpilih: gradasi warna kuat + teks putih. Tidak terpilih: warna lembut.
-    val latar = if (dipilih) {
-        Brush.linearGradient(listOf(gaya.warnaKuat, gaya.warnaKuat2))
-    } else {
-        Brush.linearGradient(listOf(gaya.warnaLembut, gaya.warnaLembut))
-    }
-    val warnaAngka = if (dipilih) Color.White else gaya.warnaKuat
-    val warnaLabel = if (dipilih) Color.White else PrimaryText
-    val warnaLingkaranIkon = if (dipilih) Color.White.copy(alpha = 0.22f) else gaya.warnaKuat
+    val sumberInteraksi = remember { MutableInteractionSource() }
+    val sedangDitekan by sumberInteraksi.collectIsPressedAsState()
 
-    Box(
-        modifier = modifier
-            .height(104.dp)
-            .clip(bentuk)
-            .background(latar)
-            .then(
-                if (dipilih) Modifier.border(2.dp, gaya.warnaKuat2.copy(alpha = 0.45f), bentuk)
-                else Modifier
-            )
-            .clickable(onClick = onKlik)
-    ) {
-        // Hiasan lingkaran transparan di pojok kanan atas (seperti di desain)
-        Canvas(modifier = Modifier.fillMaxSize()) {
-            val warnaHiasan = Color.White.copy(alpha = if (dipilih) 0.10f else 0.45f)
-            val pusat = Offset(size.width * 0.95f, size.height * 0.05f)
-            drawCircle(color = warnaHiasan, radius = size.height * 0.75f, center = pusat)
-            drawCircle(color = warnaHiasan, radius = size.height * 0.42f, center = pusat)
-        }
+    // Metafora tombol fisik:
+    // - Kartu tidak aktif: timbul (bayangan seperti bar navigasi bawah) + panah kecil.
+    // - Kartu aktif: "tertekan" (bayangan hampir hilang, turun 3dp), cincin putih tebal,
+    //   tanda centang, angka dan label sedikit lebih besar/tebal.
+    val tertekan = dipilih || sedangDitekan
 
-        Column(
+    // Animasi mikro yang cepat (tidak terasa delay):
+    // - saat jari menekan: kartu mengecil ke 97% dengan spring cepat (~100 ms)
+    // - perpindahan bayangan, posisi, dan cincin: 150 ms
+    val skala by animateFloatAsState(
+        targetValue = if (sedangDitekan) 0.97f else 1f,
+        animationSpec = spring(stiffness = Spring.StiffnessHigh),
+        label = "skala"
+    )
+    val elevasi by animateDpAsState(if (tertekan) 1.dp else 6.dp, tween(150), label = "elevasi")
+    val geser by animateDpAsState(if (tertekan) 3.dp else 0.dp, tween(150), label = "geser")
+    val alphaCincin by animateFloatAsState(if (dipilih) 1f else 0f, tween(150), label = "cincin")
+    val density = LocalDensity.current
+    val jarakCincin = with(density) { 4.dp.toPx() }
+    val tebalCincin = with(density) { 2.dp.toPx() }
+    val sudutCincin = with(density) { 28.dp.toPx() }
+
+    // Warna hiasan latar: versi lebih terang dari warna kartu itu sendiri (bukan putih)
+    val warnaHiasan = lerp(gaya.warna, Color.White, 0.30f).copy(alpha = 0.30f)
+
+    Box(modifier = modifier.height(110.dp)) {
+
+        // KARTU
+        Box(
             modifier = Modifier
-                .fillMaxSize()
-                .padding(16.dp),
-            verticalArrangement = Arrangement.SpaceBetween
-        ) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Box(
-                    modifier = Modifier
-                        .size(34.dp)
-                        .background(warnaLingkaranIkon, CircleShape),
-                    contentAlignment = Alignment.Center
-                ) {
-                    IkonUc2(jenis = gaya.ikon, warna = Color.White, ukuran = 18.dp)
+                .fillMaxWidth()
+                .height(104.dp)
+                .offset(y = geser)
+                .graphicsLayer {
+                    scaleX = skala
+                    scaleY = skala
                 }
-                Spacer(Modifier.weight(1f))
-                Text(
-                    text = jumlah.toString(),
-                    color = warnaAngka,
-                    fontSize = 30.sp,
-                    fontWeight = FontWeight.ExtraBold
+                // Kartu aktif: cincin luar berwarna sama dengan kartunya, berjarak dari tepi (gaya focus ring)
+                .drawBehind {
+                    if (alphaCincin > 0f) {
+                        drawRoundRect(
+                            color = gaya.warna.copy(alpha = alphaCincin),
+                            topLeft = Offset(-jarakCincin, -jarakCincin),
+                            size = Size(size.width + jarakCincin * 2, size.height + jarakCincin * 2),
+                            cornerRadius = CornerRadius(sudutCincin),
+                            style = Stroke(width = tebalCincin)
+                        )
+                    }
+                }
+                // Bayangan sama seperti bar navigasi bawah (Surface shadowElevation 6dp)
+                .shadow(elevation = elevasi, shape = bentuk)
+                .clip(bentuk)
+                .background(Brush.linearGradient(listOf(gaya.warna, gaya.warnaGelap)))
+                // Efek ripple bawaan saat disentuh
+                .clickable(
+                    interactionSource = sumberInteraksi,
+                    indication = LocalIndication.current,
+                    onClick = onKlik
                 )
+        ) {
+            // Hiasan lingkaran di pojok kanan atas supaya kartu tidak polos satu warna
+            Canvas(modifier = Modifier.fillMaxSize()) {
+                val pusat = Offset(size.width * 0.95f, size.height * 0.05f)
+                drawCircle(color = warnaHiasan, radius = size.height * 0.75f, center = pusat)
+                drawCircle(color = warnaHiasan, radius = size.height * 0.42f, center = pusat)
             }
-            Text(
-                text = gaya.label,
-                color = warnaLabel,
-                style = MaterialTheme.typography.titleSmall,
-                fontWeight = FontWeight.Bold
-            )
+
+            Column(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .padding(16.dp),
+                verticalArrangement = Arrangement.SpaceBetween
+            ) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .size(34.dp)
+                            .background(Color.White.copy(alpha = 0.22f), CircleShape),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        IkonUc2(jenis = gaya.ikon, warna = Color.White, ukuran = 18.dp)
+                    }
+                    Spacer(Modifier.weight(1f))
+                    Text(
+                        text = jumlah.toString(),
+                        color = Color.White,
+                        fontSize = if (dipilih) 32.sp else 28.sp,
+                        fontWeight = FontWeight.ExtraBold
+                    )
+                }
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text(
+                        text = gaya.label,
+                        color = Color.White,
+                        style = MaterialTheme.typography.titleSmall,
+                        fontWeight = if (dipilih) FontWeight.ExtraBold else FontWeight.SemiBold,
+                        modifier = Modifier.weight(1f)
+                    )
+                    if (dipilih) {
+                        // Kartu aktif: tanda centang
+                        Box(
+                            modifier = Modifier
+                                .size(22.dp)
+                                .background(Color.White, CircleShape),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            IkonUc2(jenis = JenisIkon.CENTANG_SELESAI, warna = gaya.warna, ukuran = 16.dp)
+                        }
+                    } else {
+                        // Kartu lain: panah kecil sebagai tanda bisa ditekan
+                        IkonUc2(
+                            jenis = JenisIkon.CHEVRON_KANAN,
+                            warna = Color.White.copy(alpha = 0.85f),
+                            ukuran = 18.dp
+                        )
+                    }
+                }
+            }
         }
     }
 }
@@ -362,6 +446,7 @@ fun ItemStatusTugas(
         Row(
             modifier = Modifier
                 .fillMaxWidth()
+                .heightIn(min = TINGGI_BARIS_TUGAS)
                 .clickable(onClick = onKlikItem)
                 .padding(vertical = 10.dp),
             verticalAlignment = Alignment.CenterVertically,
@@ -369,12 +454,19 @@ fun ItemStatusTugas(
         ) {
             LingkaranStatus(selesai = sudahSelesai, onKlik = onCentangSelesai, ukuran = 22.dp)
 
-            Column(modifier = Modifier.weight(1f)) {
+            Column(
+                modifier = Modifier.weight(1f),
+                verticalArrangement = Arrangement.spacedBy(3.dp)
+            ) {
+                // Judul panjang: baris dibuat lebih rapat dan maksimal 2 baris (sisanya "...").
+                // Judul lengkap tetap bisa dibaca di halaman Detail.
                 Text(
                     text = tugas.judul,
-                    style = MaterialTheme.typography.bodyLarge,
+                    style = MaterialTheme.typography.bodyLarge.copy(lineHeight = 20.sp),
                     color = if (sudahSelesai) MutedText else PrimaryText,
-                    textDecoration = if (sudahSelesai) TextDecoration.LineThrough else TextDecoration.None
+                    textDecoration = if (sudahSelesai) TextDecoration.LineThrough else TextDecoration.None,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis
                 )
                 Text(
                     text = waktuRelatif(tugas.tenggat),
@@ -399,7 +491,14 @@ fun ItemStatusTugas(
 /* ---------------------- Komponen bersama UC-2 ---------------------- */
 /* (dipakai juga oleh DetailStatusTugasScreen) */
 
+/** Tinggi minimal satu baris tugas, dipakai juga untuk baris "Tidak ada tugas". */
+private val TINGGI_BARIS_TUGAS = 64.dp
+
 internal val WarnaAbuGelap = Color(0xFF3D4A5C)
+// Warna status "Belum selesai": oranye, jelas beda dari merah Terlambat
+internal val WarnaOranyeBelum = Color(0xFFEA580C)
+internal val WarnaOranyeBelumTeks = Color(0xFFC2410C)
+internal val WarnaOranyeBelumLembut = Color(0xFFFFEDD5)
 internal val WarnaMerahGelap = Color(0xFFB42318)
 internal val WarnaMediumTeks = Color(0xFF925600) // sama dengan teks "Medium" di Beranda
 private val WarnaLingkaranSelesai = Color(0xFF5F6675)
@@ -428,20 +527,41 @@ fun LingkaranStatus(
     }
 }
 
-/** Label prioritas Low / Medium / High (warnanya sama dengan Beranda). */
+// Warna prioritas khusus UC-2: abu-abu netral, makin tinggi prioritas makin gelap.
+// Netral supaya tidak tertukar dengan warna status di kartu.
+// Sengaja dibedakan dari warna status (hijau = selesai, merah = terlambat).
+// Bendera: makin tinggi prioritas makin pekat. Teks: tetap cukup gelap agar terbaca.
+internal data class GayaPrioritas(val teks: String, val warnaBendera: Color, val warnaTeks: Color)
+
+internal fun gayaPrioritas(urgensi: String): GayaPrioritas = when (urgensi) {
+    "tinggi" -> GayaPrioritas("Tinggi", Color(0xFF262626), Color(0xFF262626))
+    "rendah" -> GayaPrioritas("Rendah", Color(0xFFB5B5B5), Color(0xFF8A8A8A))
+    else -> GayaPrioritas("Sedang", Color(0xFF737373), Color(0xFF737373))
+}
+
+/**
+ * Label prioritas: bendera terisi + teks, tanpa latar blok.
+ * Nilai dari API tetap "rendah" / "sedang" / "tinggi", hanya tampilannya yang diubah.
+ */
 @Composable
-fun LabelPrioritas(urgensi: String) {
-    val (teks, warna, latar) = when (urgensi) {
-        "rendah" -> Triple("Low", PriorityLow, LowBackground)
-        "tinggi" -> Triple("High", PriorityHigh, HighBackground)
-        else -> Triple("Medium", WarnaMediumTeks, MediumBackground)
-    }
-    Surface(shape = RoundedCornerShape(50), color = latar) {
+fun LabelPrioritas(
+    urgensi: String,
+    tampilkanIkon: Boolean = true,
+    gayaTeks: TextStyle = MaterialTheme.typography.labelMedium
+) {
+    val gaya = gayaPrioritas(urgensi)
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(5.dp)
+    ) {
+        if (tampilkanIkon) {
+            IkonUc2(jenis = JenisIkon.BENDERA_PENUH, warna = gaya.warnaBendera, ukuran = 15.dp)
+        }
         Text(
-            text = teks,
-            color = warna,
-            style = MaterialTheme.typography.labelMedium,
-            modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
+            text = gaya.teks,
+            color = gaya.warnaTeks,
+            style = gayaTeks,
+            fontWeight = FontWeight.Bold
         )
     }
 }

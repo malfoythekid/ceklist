@@ -24,7 +24,8 @@ import androidx.compose.ui.unit.dp
 
 /** Jenis ikon yang tersedia. */
 enum class JenisIkon {
-    CENTANG, JAM, PERINGATAN, DAFTAR, KALENDER, BENDERA, DOKUMEN, PANAH_KIRI, CENTANG_SELESAI
+    CENTANG, JAM, PERINGATAN, DAFTAR, KALENDER, BENDERA, DOKUMEN, PANAH_KIRI, CENTANG_SELESAI,
+    PENSIL, SAMPAH, BENDERA_PENUH, CHEVRON_KANAN
 }
 
 @Composable
@@ -123,6 +124,54 @@ fun IkonUc2(
                 garisLurus(19f, 12f, 5f, 12f)
                 garisLurus(5f, 12f, 11f, 6f)
                 garisLurus(5f, 12f, 11f, 18f)
+            }
+
+            JenisIkon.PENSIL -> {
+                val path = Path().apply {
+                    moveTo(15.5f * s, 4.5f * s)
+                    lineTo(19.5f * s, 8.5f * s)
+                    lineTo(8.5f * s, 19.5f * s)
+                    lineTo(4f * s, 20f * s)
+                    lineTo(4.5f * s, 15.5f * s)
+                    close()
+                }
+                drawPath(path, warna, style = garis)
+                garisLurus(13f, 7f, 17f, 11f)
+            }
+
+            JenisIkon.SAMPAH -> {
+                garisLurus(4f, 6.5f, 20f, 6.5f)
+                garisLurus(9.5f, 6.5f, 10f, 3.5f)
+                garisLurus(10f, 3.5f, 14f, 3.5f)
+                garisLurus(14f, 3.5f, 14.5f, 6.5f)
+                val path = Path().apply {
+                    moveTo(6f * s, 6.5f * s)
+                    lineTo(7f * s, 20.5f * s)
+                    lineTo(17f * s, 20.5f * s)
+                    lineTo(18f * s, 6.5f * s)
+                }
+                drawPath(path, warna, style = garis)
+                garisLurus(10f, 10.5f, 10f, 16.5f)
+                garisLurus(14f, 10.5f, 14f, 16.5f)
+            }
+
+            JenisIkon.BENDERA_PENUH -> {
+                garisLurus(5f, 3.5f, 5f, 21f)
+                val path = Path().apply {
+                    moveTo(5f * s, 4f * s)
+                    lineTo(19f * s, 4f * s)
+                    lineTo(15.5f * s, 9f * s)
+                    lineTo(19f * s, 14f * s)
+                    lineTo(5f * s, 14f * s)
+                    close()
+                }
+                drawPath(path, warna) // terisi penuh
+                drawPath(path, warna, style = garis)
+            }
+
+            JenisIkon.CHEVRON_KANAN -> {
+                garisLurus(9f, 5.5f, 15.5f, 12f)
+                garisLurus(15.5f, 12f, 9f, 18.5f)
             }
 
             JenisIkon.CENTANG_SELESAI -> gambarCentangTebal(warna, s)
