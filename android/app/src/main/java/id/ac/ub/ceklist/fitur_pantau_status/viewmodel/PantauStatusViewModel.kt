@@ -23,6 +23,8 @@ enum class FilterStatusTugas(val label: String, val nilaiApi: String?) {
 data class PantauStatusUiState(
     val sedangMemuat: Boolean = false,
     val daftarTugas: List<Tugas> = emptyList(),
+    // Semua tugas tanpa filter, dipakai untuk angka di kartu ringkasan
+    val semuaTugas: List<Tugas> = emptyList(),
     val filterAktif: FilterStatusTugas = FilterStatusTugas.SEMUA,
     val pesanError: String? = null
 )
@@ -45,7 +47,16 @@ class PantauStatusViewModel : ViewModel() {
             try {
                 val filterDipakai = _uiState.value.filterAktif.nilaiApi
                 val hasilDariServer = ApiClient.api.getTugas(filterDipakai)
-                _uiState.update { it.copy(sedangMemuat = false, daftarTugas = hasilDariServer) }
+                // Jika filter = Semua, hasilnya sudah lengkap; jika tidak, ambil semua untuk angka ringkasan
+                val semuaDariServer =
+                    if (filterDipakai == null) hasilDariServer else ApiClient.api.getTugas(null)
+                _uiState.update {
+                    it.copy(
+                        sedangMemuat = false,
+                        daftarTugas = hasilDariServer,
+                        semuaTugas = semuaDariServer
+                    )
+                }
             } catch (e: Exception) {
                 _uiState.update {
                     it.copy(sedangMemuat = false, pesanError = "Gagal memuat tugas: ${e.message}")

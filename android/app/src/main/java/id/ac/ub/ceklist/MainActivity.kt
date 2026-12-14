@@ -92,11 +92,50 @@ class MainActivity : ComponentActivity() {
 
                     // UC-2: daftar status tugas
                     composable(RuteNavigasi.PANTAU_STATUS) {
+
+                        var tampilTambahTugas by rememberSaveable {
+                            mutableStateOf(false)
+                        }
+
+                        val catatViewModel: CatatTugasViewModel = viewModel()
+
+                        val pantauViewModel: PantauStatusViewModel = viewModel()
+
                         DaftarStatusTugasScreen(
                             onBukaDetailTugas = { idTugas ->
                                 navController.navigate(RuteNavigasi.detailStatus(idTugas))
-                            }
+                            },
+
+                            onKeBeranda = {
+                                navController.popBackStack(RuteNavigasi.BERANDA, inclusive = false)
+                            },
+
+                            onTambahTugas = {
+                                catatViewModel.resetFormulir()
+                                tampilTambahTugas = true
+                            },
+
+                            pantauStatusViewModel = pantauViewModel
                         )
+
+                        // Bottom sheet tambah tugas (UC-1) juga bisa dibuka dari halaman Tugas
+                        if (tampilTambahTugas) {
+
+                            CatatTugasScreen(
+                                onKembali = {
+                                    tampilTambahTugas = false
+                                },
+
+                                onBerhasil = {
+                                    tampilTambahTugas = false
+
+                                    // Memperbarui daftar tugas
+                                    pantauViewModel.muatDaftarTugas()
+                                },
+
+                                catatTugasViewModel = catatViewModel
+                            )
+                        }
                     }
 
                     // UC-2: detail tugas, idTugas dikirim lewat argumen route
