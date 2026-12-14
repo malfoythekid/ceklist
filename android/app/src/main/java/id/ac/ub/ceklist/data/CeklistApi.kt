@@ -1,6 +1,8 @@
 package id.ac.ub.ceklist.data
 
 import retrofit2.http.*
+import retrofit2.http.PUT
+import retrofit2.http.DELETE
 
 interface CeklistApi {
     @GET("tugas")
@@ -17,4 +19,17 @@ interface CeklistApi {
     suspend fun tambahTugas(
         @Body body: TambahTugasRequest
     ): TambahTugasResponse
+
+    // UC-1: Edit informasi tugas
+    @PUT("tugas/{id}")
+    suspend fun editTugas(
+        @Path("id") id: Int,
+        @Body body: TambahTugasRequest
+    ): PesanResponse
+
+    // UC-1: Hapus tugas
+    @DELETE("tugas/{id}")
+    suspend fun hapusTugas(
+        @Path("id") id: Int
+    ): PesanResponse
 }

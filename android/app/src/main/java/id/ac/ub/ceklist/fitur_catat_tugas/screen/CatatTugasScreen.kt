@@ -57,7 +57,10 @@ fun CatatTugasScreen(
         if (uiState.berhasil) {
             Toast.makeText(
                 context,
-                "Tugas berhasil ditambahkan",
+                if (uiState.idEdit == null)
+                    "Tugas berhasil ditambahkan"
+                else
+                    "Tugas berhasil diperbarui",
                 Toast.LENGTH_SHORT
             ).show()
 
@@ -116,7 +119,10 @@ fun CatatTugasScreen(
             ) {
 
                 Text(
-                    text = "Tugas baru",
+                    text = if (uiState.idEdit == null)
+                        "Tugas baru"
+                    else
+                        "Edit tugas",
                     style = MaterialTheme.typography.headlineMedium,
                     color = PrimaryText
                 )
@@ -226,6 +232,18 @@ fun CatatTugasScreen(
 
                             val kalender = Calendar.getInstance()
 
+                            if (uiState.tanggal.isNotBlank()) {
+                                val bagian = uiState.tanggal.split("-")
+
+                                if (bagian.size == 3) {
+                                    kalender.set(
+                                        bagian[0].toInt(),
+                                        bagian[1].toInt() - 1,
+                                        bagian[2].toInt()
+                                    )
+                                }
+                            }
+
                             DatePickerDialog(
                                 context,
 
@@ -297,6 +315,22 @@ fun CatatTugasScreen(
                         onClick = {
 
                             val kalender = Calendar.getInstance()
+
+                            if (uiState.jam.isNotBlank()) {
+                                val bagian = uiState.jam.split(":")
+
+                                if (bagian.size == 2) {
+                                    kalender.set(
+                                        Calendar.HOUR_OF_DAY,
+                                        bagian[0].toInt()
+                                    )
+
+                                    kalender.set(
+                                        Calendar.MINUTE,
+                                        bagian[1].toInt()
+                                    )
+                                }
+                            }
 
                             TimePickerDialog(
                                 context,
@@ -476,8 +510,10 @@ fun CatatTugasScreen(
                 } else {
 
                     Text(
-                        text = "Simpan tugas",
-
+                        text = if (uiState.idEdit == null)
+                            "Simpan tugas"
+                        else
+                            "Simpan perubahan",
                         style = MaterialTheme.typography.labelLarge
                     )
                 }

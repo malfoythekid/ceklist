@@ -46,6 +46,97 @@ exports.tambahTugas = async (req, res) => {
   } catch (e) { res.status(500).json({ pesan: e.message }); }
 };
 
+// UC-1: mengedit informasi tugas
+exports.editTugas = async (req, res) => {
+  try {
+    const { id } = req.params;
+    const { judul, catatan, tenggat, urgensi } = req.body;
+
+    if (
+      typeof judul !== 'string' ||
+      !judul.trim() ||
+      judul.trim().length > 150 ||
+      typeof tenggat !== 'string' ||
+      !tenggat.trim()
+    ) {
+      return res.status(400).json({
+        pesan: 'Judul dan tenggat wajib diisi, judul maksimal 150 karakter'
+      });
+    }
+
+    if (!['rendah', 'sedang', 'tinggi'].includes(urgensi)) {
+      return res.status(400).json({
+        pesan: 'Prioritas tidak valid'
+      });
+    }
+
+    const [hasil] = await db.query(
+      `UPDATE tugas
+       SET judul = ?,
+           catatan = ?,
+           tenggat = ?,
+           urgensi = ?
+       WHERE id = ?`,
+      [
+        judul.trim(),
+        catatan || null,
+        tenggat,
+        urgensi,
+        id
+      ]
+    );
+
+    if (hasil.affectedRows === 0) {
+      const [rows] = await db.query(
+        'SELECT id FROM tugas WHERE id = ?',
+        [id]
+      );
+
+      if (rows.length === 0) {
+        return res.status(404).json({
+          pesan: 'Tugas tidak ditemukan'
+        });
+      }
+    }
+
+    res.status(200).json({
+      pesan: 'Tugas berhasil diperbarui'
+    });
+
+  } catch (e) {
+    res.status(500).json({
+      pesan: e.message
+    });
+  }
+};
+
+// UC-1: menghapus tugas
+exports.hapusTugas = async (req, res) => {
+  try {
+    const { id } = req.params;
+
+    const [hasil] = await db.query(
+      'DELETE FROM tugas WHERE id = ?',
+      [id]
+    );
+
+    if (hasil.affectedRows === 0) {
+      return res.status(404).json({
+        pesan: 'Tugas tidak ditemukan'
+      });
+    }
+
+    res.status(200).json({
+      pesan: 'Tugas berhasil dihapus'
+    });
+
+  } catch (e) {
+    res.status(500).json({
+      pesan: e.message
+    });
+  }
+};
+
 // UC-3: rekap jumlah tugas selesai per bulan dalam satu tahun
 exports.rekapBulanan = async (req, res) => {
   try {
