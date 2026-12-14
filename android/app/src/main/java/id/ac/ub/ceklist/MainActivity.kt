@@ -13,13 +13,17 @@ import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
-import id.ac.ub.ceklist.fitur_catat_tugas.screen.BerandaScreen
+import id.ac.ub.ceklist.Screen.BerandaScreen
 import id.ac.ub.ceklist.fitur_catat_tugas.screen.CatatTugasScreen
 import id.ac.ub.ceklist.fitur_catat_tugas.viewmodel.CatatTugasViewModel
 import id.ac.ub.ceklist.fitur_pantau_status.screen.DaftarStatusTugasScreen
 import id.ac.ub.ceklist.fitur_pantau_status.screen.DetailStatusTugasScreen
 import id.ac.ub.ceklist.fitur_pantau_status.viewmodel.PantauStatusViewModel
 import id.ac.ub.ceklist.ui.theme.CeklistTheme
+import androidx.compose.runtime.collectAsState
+import id.ac.ub.ceklist.fitur_catat_tugas.screen.HapusTugasDialog
+import id.ac.ub.ceklist.fitur_catat_tugas.viewmodel.HapusTugasViewModel
+import id.ac.ub.ceklist.fitur_pantau_status.viewmodel.DetailStatusTugasViewModel
 
 /** Daftar route navigasi aplikasi. UC-1 dan UC-3 nanti ditambahkan di sini. */
 object RuteNavigasi {
@@ -92,62 +96,108 @@ class MainActivity : ComponentActivity() {
 
                     // UC-2: daftar status tugas
                     composable(RuteNavigasi.PANTAU_STATUS) {
-
-                        var tampilTambahTugas by rememberSaveable {
-                            mutableStateOf(false)
-                        }
-
-                        val catatViewModel: CatatTugasViewModel = viewModel()
-
-                        val pantauViewModel: PantauStatusViewModel = viewModel()
-
                         DaftarStatusTugasScreen(
                             onBukaDetailTugas = { idTugas ->
                                 navController.navigate(RuteNavigasi.detailStatus(idTugas))
+                            }
+                        )
+                    }
+
+                    // UC-2: detail tugas, idTugas dikirim lewat argumen route
+                    // Integrasi Detail Tugas UC-1 dan UC-2
+                    composable(
+                        route = RuteNavigasi.DETAIL_STATUS,
+                        arguments = listOf(
+                            navArgument("idTugas") {
+                                type = NavType.IntType
+                            }
+                        )
+                    ) { backStackEntry ->
+
+                        val idTugas =
+                            backStackEntry.arguments?.getInt("idTugas") ?: 0
+
+                        val detailViewModel: DetailStatusTugasViewModel = viewModel()
+                        val catatViewModel: CatatTugasViewModel = viewModel()
+                        val hapusViewModel: HapusTugasViewModel = viewModel()
+
+                        val detailState by detailViewModel.uiState.collectAsState()
+                        val tugas = detailState.tugas
+
+                        var tampilEdit by rememberSaveable {
+                            mutableStateOf(false)
+                        }
+
+                        var tampilHapus by rememberSaveable {
+                            mutableStateOf(false)
+                        }
+
+                        DetailStatusTugasScreen(
+                            idTugas = idTugas,
+
+                            onKembali = {
+                                navController.popBackStack()
                             },
 
-                            onKeBeranda = {
-                                navController.popBackStack(RuteNavigasi.BERANDA, inclusive = false)
+                            onEdit = { id ->
+                                if (!detailState.sedangMenyimpan &&
+                                    !detailState.sedangMemuat) {
+                                    tugas?.takeIf { it.id == id }?.let {
+                                        catatViewModel.isiFormEdit(it)
+                                        tampilEdit = true
+                                    }
+                                }
                             },
 
-                            onTambahTugas = {
-                                catatViewModel.resetFormulir()
-                                tampilTambahTugas = true
+                            onHapus = { id ->
+                                if (!detailState.sedangMenyimpan &&
+                                    !detailState.sedangMemuat &&
+                                    tugas?.id == id) {
+
+                                    hapusViewModel.resetState()
+                                    tampilHapus = true
+                                }
                             },
 
-                            pantauStatusViewModel = pantauViewModel
+                            detailViewModel = detailViewModel
                         )
 
-                        // Bottom sheet tambah tugas (UC-1) juga bisa dibuka dari halaman Tugas
-                        if (tampilTambahTugas) {
+                        // Formulir Edit tugas
+                        if (tampilEdit) {
 
                             CatatTugasScreen(
                                 onKembali = {
-                                    tampilTambahTugas = false
+                                    tampilEdit = false
                                 },
 
                                 onBerhasil = {
-                                    tampilTambahTugas = false
-
-                                    // Memperbarui daftar tugas
-                                    pantauViewModel.muatDaftarTugas()
+                                    tampilEdit = false
+                                    detailViewModel.muatDetailTugas(idTugas)
                                 },
 
                                 catatTugasViewModel = catatViewModel
                             )
                         }
-                    }
 
-                    // UC-2: detail tugas, idTugas dikirim lewat argumen route
-                    composable(
-                        route = RuteNavigasi.DETAIL_STATUS,
-                        arguments = listOf(navArgument("idTugas") { type = NavType.IntType })
-                    ) { backStackEntry ->
-                        val idTugas = backStackEntry.arguments?.getInt("idTugas") ?: 0
-                        DetailStatusTugasScreen(
-                            idTugas = idTugas,
-                            onKembali = { navController.popBackStack() }
-                        )
+                        // Dialog konfirmasi Hapus tugas
+                        if (tampilHapus && tugas != null) {
+
+                            HapusTugasDialog(
+                                idTugas = tugas.id,
+                                judulTugas = tugas.judul,
+
+                                onBatal = {
+                                    tampilHapus = false
+                                },
+
+                                onBerhasil = {
+                                    tampilHapus = false
+                                    navController.popBackStack()
+                                },
+
+                                hapusTugasViewModel = hapusViewModel
+                            )
+                        }
                     }
                 }
             }

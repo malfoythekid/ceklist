@@ -1,4 +1,4 @@
-package id.ac.ub.ceklist.fitur_catat_tugas.screen
+package id.ac.ub.ceklist.Screen
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable

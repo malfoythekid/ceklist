@@ -12,6 +12,7 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import java.text.SimpleDateFormat
 import java.util.Locale
+import id.ac.ub.ceklist.data.Tugas
 
 // Menyimpan keadaan formulir tambah tugas
 data class CatatTugasUiState(
@@ -22,7 +23,8 @@ data class CatatTugasUiState(
     val urgensi: String = "sedang",
     val sedangMenyimpan: Boolean = false,
     val berhasil: Boolean = false,
-    val pesanError: String? = null
+    val pesanError: String? = null,
+    val idEdit: Int? = null
 )
 
 class CatatTugasViewModel : ViewModel() {
@@ -58,6 +60,19 @@ class CatatTugasViewModel : ViewModel() {
             if (it.sedangMenyimpan || it.berhasil) it
             else perubahan(it).copy(pesanError = null)
         }
+    }
+
+    fun isiFormEdit(tugas: Tugas) {
+        val tenggat = tugas.tenggat.replace('T', ' ')
+
+        _uiState.value = CatatTugasUiState(
+            idEdit = tugas.id,
+            judul = tugas.judul,
+            catatan = tugas.catatan.orEmpty(),
+            tanggal = tenggat.take(10),
+            jam = tenggat.drop(11).take(5),
+            urgensi = tugas.urgensi
+        )
     }
 
     // Menyimpan tugas ke database melalui API
@@ -119,14 +134,22 @@ class CatatTugasViewModel : ViewModel() {
         viewModelScope.launch {
             try {
 
-                ApiClient.api.tambahTugas(
-                    TambahTugasRequest(
-                        judul = state.judul.trim(),
-                        catatan = state.catatan.trim().ifBlank { null },
-                        tenggat = tenggat,
-                        urgensi = state.urgensi
-                    )
+                val request = TambahTugasRequest(
+                    judul = state.judul.trim(),
+                    catatan = state.catatan.trim().ifBlank { null },
+                    tenggat = tenggat,
+                    urgensi = state.urgensi
                 )
+
+                val idEdit = state.idEdit
+
+                if (idEdit == null) {
+                    // Create tugas baru
+                    ApiClient.api.tambahTugas(request)
+                } else {
+                    // Update tugas yang sudah ada
+                    ApiClient.api.editTugas(idEdit, request)
+                }
 
                 _uiState.update {
                     it.copy(
@@ -153,4 +176,5 @@ class CatatTugasViewModel : ViewModel() {
             _uiState.value = CatatTugasUiState()
         }
     }
+
 }
