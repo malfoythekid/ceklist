@@ -13,3 +13,17 @@ data class Tugas(
 
 data class UbahStatusRequest(val selesai: Boolean)
 data class PesanResponse(val pesan: String)
+
+// UC-1: Request tambah tugas
+data class TambahTugasRequest(
+    val judul: String,
+    val catatan: String?,
+    val tenggat: String,
+    val urgensi: String
+)
+
+// UC-1: Response tambah tugas
+data class TambahTugasResponse(
+    val id: Int,
+    val pesan: String
+)

@@ -3,17 +3,28 @@ package id.ac.ub.ceklist
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavType
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
+import id.ac.ub.ceklist.fitur_catat_tugas.screen.BerandaScreen
+import id.ac.ub.ceklist.fitur_catat_tugas.screen.CatatTugasScreen
+import id.ac.ub.ceklist.fitur_catat_tugas.viewmodel.CatatTugasViewModel
 import id.ac.ub.ceklist.fitur_pantau_status.screen.DaftarStatusTugasScreen
 import id.ac.ub.ceklist.fitur_pantau_status.screen.DetailStatusTugasScreen
+import id.ac.ub.ceklist.fitur_pantau_status.viewmodel.PantauStatusViewModel
 import id.ac.ub.ceklist.ui.theme.CeklistTheme
 
 /** Daftar route navigasi aplikasi. UC-1 dan UC-3 nanti ditambahkan di sini. */
 object RuteNavigasi {
+    const val BERANDA = "beranda"
+    const val CATAT_TUGAS = "catat_tugas"
     const val PANTAU_STATUS = "pantau_status"
     const val DETAIL_STATUS = "pantau_status/detail/{idTugas}"
     fun detailStatus(idTugas: Int) = "pantau_status/detail/$idTugas"
@@ -26,7 +37,58 @@ class MainActivity : ComponentActivity() {
             CeklistTheme {
                 val navController = rememberNavController()
 
-                NavHost(navController = navController, startDestination = RuteNavigasi.PANTAU_STATUS) {
+                NavHost(navController = navController, startDestination = RuteNavigasi.BERANDA) {
+                    // UC-1: Beranda dan tambah tugas
+                    composable(RuteNavigasi.BERANDA) {
+
+                        var tampilTambahTugas by rememberSaveable {
+                            mutableStateOf(false)
+                        }
+
+                        val catatViewModel: CatatTugasViewModel = viewModel()
+
+                        val berandaViewModel: PantauStatusViewModel = viewModel()
+
+                        BerandaScreen(
+                            onTambahTugas = {
+                                catatViewModel.resetFormulir()
+                                tampilTambahTugas = true
+                            },
+
+                            onPantauTugas = {
+                                navController.navigate(
+                                    RuteNavigasi.PANTAU_STATUS
+                                )
+                            },
+
+                            onBukaDetail = { idTugas ->
+                                navController.navigate(
+                                    RuteNavigasi.detailStatus(idTugas)
+                                )
+                            },
+
+                            berandaViewModel = berandaViewModel
+                        )
+
+                        // Menampilkan bottom sheet tambah tugas
+                        if (tampilTambahTugas) {
+
+                            CatatTugasScreen(
+                                onKembali = {
+                                    tampilTambahTugas = false
+                                },
+
+                                onBerhasil = {
+                                    tampilTambahTugas = false
+
+                                    // Memperbarui daftar tugas
+                                    berandaViewModel.muatDaftarTugas()
+                                },
+
+                                catatTugasViewModel = catatViewModel
+                            )
+                        }
+                    }
 
                     // UC-2: daftar status tugas
                     composable(RuteNavigasi.PANTAU_STATUS) {
