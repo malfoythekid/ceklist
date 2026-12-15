@@ -25,7 +25,7 @@ import androidx.compose.ui.unit.dp
 /** Jenis ikon yang tersedia. */
 enum class JenisIkon {
     CENTANG, JAM, PERINGATAN, DAFTAR, KALENDER, BENDERA, DOKUMEN, PANAH_KIRI, CENTANG_SELESAI,
-    PENSIL, SAMPAH, BENDERA_PENUH, CHEVRON_KANAN
+    PENSIL, SAMPAH, BENDERA_PENUH, CHEVRON_KANAN, URUNGKAN
 }
 
 @Composable
@@ -175,6 +175,24 @@ fun IkonUc2(
             }
 
             JenisIkon.CENTANG_SELESAI -> gambarCentangTebal(warna, s)
+
+            // Panah putar balik (undo), dipakai di tombol "Tandai belum selesai"
+            JenisIkon.URUNGKAN -> {
+                val busur = Path().apply {
+                    moveTo(5f * s, 10f * s)
+                    lineTo(14.5f * s, 10f * s)
+                    cubicTo(18f * s, 10f * s, 20f * s, 12.5f * s, 20f * s, 15f * s)
+                    cubicTo(20f * s, 17.5f * s, 18f * s, 19.5f * s, 14.5f * s, 19.5f * s)
+                    lineTo(11f * s, 19.5f * s)
+                }
+                drawPath(busur, warna, style = garis)
+                val kepala = Path().apply {
+                    moveTo(9f * s, 6f * s)
+                    lineTo(5f * s, 10f * s)
+                    lineTo(9f * s, 14f * s)
+                }
+                drawPath(kepala, warna, style = garis)
+            }
         }
     }
 }

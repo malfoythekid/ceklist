@@ -40,9 +40,9 @@ enum class MenuNavigasi { BERANDA, TUGAS, REKAP }
 // Warna dan ukuran mengikuti desain hi-fi (ceklist-high-fidelity.html)
 private val WarnaIkonAktif = Color(0xFF2F6BFF)
 private val WarnaIkonPasif = Color(0xFF7A8296)
-// Kaca: cukup tembus supaya daftar di belakang terlihat samar, tapi tetap kontras di atas kartu putih
-private val WarnaPil = Color(0xFFF7F8FB).copy(alpha = 0.88f)
-private val WarnaGarisPil = Color(0xFFD5DAE3)
+// Gaya kaca diambil dari token bersama (GayaCeklist.kt)
+private val WarnaPil = WarnaKacaPutih
+private val WarnaGarisPil = GarisKacaPutih
 private val WarnaMenuAktif = Color.White.copy(alpha = 0.95f)
 // Sama dengan kartu filter "Semua" di Tugas Saya (navy)
 private val GradasiTambah = listOf(Color(0xFF1E40AF), Color(0xFF1E3A8A))
@@ -50,7 +50,6 @@ private val TinggiBar = 72.dp
 // Ukuran tombol "+". Ubah angka ini kalau ingin lebih besar/kecil
 private val UkuranTombolTambah = 64.dp
 private val UkuranTombolDalam = 56.dp   // sama dengan tombol menu di dalam pil
-private val WarnaBayangan = Color(0xFF12172B)
 
 /**
  * Bar navigasi bawah yang dipakai bersama oleh Beranda, Tugas Saya, dan Rekap.
@@ -81,15 +80,7 @@ fun BarNavigasiCeklist(
             Row(
                 modifier = Modifier
                     .height(TinggiBar)
-                    .shadow(
-                        elevation = 20.dp,
-                        shape = RoundedCornerShape(50),
-                        ambientColor = WarnaBayangan.copy(alpha = 0.16f),
-                        spotColor = WarnaBayangan.copy(alpha = 0.22f)
-                    )
-                    .clip(RoundedCornerShape(50))
-                    .background(WarnaPil)
-                    .border(1.dp, WarnaGarisPil, RoundedCornerShape(50))
+                    .kacaPutih(RoundedCornerShape(50))
                     .padding(8.dp),
                 horizontalArrangement = Arrangement.spacedBy(10.dp),
                 verticalAlignment = Alignment.CenterVertically
@@ -103,14 +94,7 @@ fun BarNavigasiCeklist(
             Box(
                 modifier = Modifier
                     .size(UkuranTombolTambah)
-                    .shadow(
-                        elevation = 20.dp,
-                        shape = CircleShape,
-                        ambientColor = WarnaBayangan.copy(alpha = 0.16f),
-                        spotColor = WarnaBayangan.copy(alpha = 0.22f)
-                    )
-                    .clip(CircleShape)
-                    .background(Brush.linearGradient(GradasiTambah))
+                    .tombolNavy(CircleShape)
                     .clickable(role = Role.Button, onClick = onTambahTugas)
                     .semantics { contentDescription = "Tambah tugas" },
                 contentAlignment = Alignment.Center

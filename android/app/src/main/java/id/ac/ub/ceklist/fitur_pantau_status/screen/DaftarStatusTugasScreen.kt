@@ -74,6 +74,7 @@ import id.ac.ub.ceklist.fitur_pantau_status.viewmodel.FilterStatusTugas
 import id.ac.ub.ceklist.fitur_pantau_status.viewmodel.PantauStatusViewModel
 import androidx.compose.ui.tooling.preview.Preview
 import id.ac.ub.ceklist.ui.komponen.BarNavigasiCeklist
+import id.ac.ub.ceklist.ui.komponen.bayanganKartu
 import id.ac.ub.ceklist.ui.komponen.MenuNavigasi
 import id.ac.ub.ceklist.ui.theme.CeklistBackground
 import id.ac.ub.ceklist.ui.theme.CeklistTheme
@@ -238,6 +239,13 @@ fun DaftarStatusTugasScreen(
                             // Animasi halus saat tugas pindah kelompok (misalnya setelah dicentang)
                             .animateItem()
                             .fillMaxWidth()
+                            // Bayangan kartu (token bersama, sama dengan kartu di Detail)
+                            .bayanganKartu(
+                                bentukBaris(
+                                    pertama = index == 0,
+                                    terakhir = index == barisDaftar.lastIndex
+                                )
+                            )
                             .background(
                                 CeklistSurface,
                                 bentukBaris(
@@ -255,13 +263,12 @@ fun DaftarStatusTugasScreen(
                                 pertama = index == 0
                             )
 
-                            // Rata kiri, sejajar dengan judul kelompok
-                            // Tingginya sama dengan satu baris tugas, jadi kelompok tidak
-                            // memendek/memanjang saat tugas masuk atau keluar.
+                            // Rata kiri, sejajar dengan judul kelompok.
+                            // Dibuat lebih pendek dari baris tugas supaya tidak ada ruang kosong besar.
                             is BarisDaftar.Kosong -> Box(
                                 modifier = Modifier
                                     .fillMaxWidth()
-                                    .height(TINGGI_BARIS_TUGAS),
+                                    .height(TINGGI_BARIS_KOSONG),
                                 contentAlignment = Alignment.CenterStart
                             ) {
                                 Text(
@@ -412,8 +419,8 @@ private fun KartuRingkasan(
                     Text(
                         text = jumlah.toString(),
                         color = Color.White,
-                        fontSize = if (dipilih) 32.sp else 28.sp,
-                        fontWeight = FontWeight.ExtraBold
+                        // Angka kartu: paling menonjol (32)
+                        style = MaterialTheme.typography.headlineLarge
                     )
                 }
                 Row(
@@ -423,8 +430,8 @@ private fun KartuRingkasan(
                     Text(
                         text = gaya.label,
                         color = Color.White,
-                        style = MaterialTheme.typography.titleSmall,
-                        fontWeight = if (dipilih) FontWeight.ExtraBold else FontWeight.SemiBold,
+                        // Label kartu (16 ExtraBold)
+                        style = MaterialTheme.typography.titleMedium,
                         modifier = Modifier.weight(1f)
                     )
                     if (dipilih) {
@@ -483,7 +490,7 @@ fun ItemStatusTugas(
                 // Judul lengkap tetap bisa dibaca di halaman Detail.
                 Text(
                     text = tugas.judul,
-                    style = MaterialTheme.typography.bodyLarge.copy(lineHeight = 20.sp),
+                    style = MaterialTheme.typography.titleSmall,
                     color = if (sudahSelesai) MutedText else PrimaryText,
                     textDecoration = if (sudahSelesai) TextDecoration.LineThrough else TextDecoration.None,
                     maxLines = 2,
@@ -512,8 +519,11 @@ fun ItemStatusTugas(
 /* ---------------------- Komponen bersama UC-2 ---------------------- */
 /* (dipakai juga oleh DetailStatusTugasScreen) */
 
-/** Tinggi minimal satu baris tugas, dipakai juga untuk baris "Tidak ada tugas". */
+/** Tinggi minimal satu baris tugas. */
 private val TINGGI_BARIS_TUGAS = 64.dp
+
+/** Tinggi baris "Tidak ada tugas". */
+private val TINGGI_BARIS_KOSONG = 36.dp
 
 internal val WarnaAbuGelap = Color(0xFF3D4A5C)
 // Warna status "Belum selesai": oranye, jelas beda dari merah Terlambat
@@ -581,8 +591,7 @@ fun LabelPrioritas(
         Text(
             text = gaya.teks,
             color = gaya.warnaTeks,
-            style = gayaTeks,
-            fontWeight = FontWeight.Bold
+            style = gayaTeks
         )
     }
 }
@@ -682,7 +691,8 @@ private fun JudulKelompok(kelompok: KelompokTugas, jumlah: Int, pertama: Boolean
     ) {
         Text(
             text = kelompok.judul,
-            style = MaterialTheme.typography.titleMedium,
+            // Judul kelompok (18) lebih besar dari judul tugas (16) sesuai prioritas informasi
+            style = MaterialTheme.typography.titleLarge,
             color = PrimaryText
         )
         Text(

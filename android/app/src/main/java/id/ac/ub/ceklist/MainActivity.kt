@@ -11,6 +11,11 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import androidx.navigation.NavBackStackEntry
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavType
 import androidx.navigation.compose.NavHost
@@ -138,6 +143,11 @@ class MainActivity : ComponentActivity() {
                             viewModelStoreOwner = entriBeranda,
                             key = "pantau_status_tugas_saya"
                         )
+
+                        // Selalu muat data terbaru setiap halaman Tugas tampil lagi
+                        MuatUlangSaatTampil(entriPantau) {
+                            pantauViewModel.muatDaftarTugas()
+                        }
 
                         DaftarStatusTugasScreen(
                             onBukaDetailTugas = { idTugas ->
@@ -348,5 +358,22 @@ class MainActivity : ComponentActivity() {
                 }
             }
         }
+    }
+}
+
+/**
+ * Menjalankan [muat] setiap kali halaman (entri navigasi) kembali aktif (ON_RESUME):
+ * saat pertama dibuka, saat kembali dari halaman lain, dan saat aplikasi dibuka lagi dari latar belakang.
+ * Dipakai di halaman Tugas Saya (UC-2) supaya selalu menampilkan status tugas terbaru dari server.
+ */
+@Composable
+private fun MuatUlangSaatTampil(entri: NavBackStackEntry, muat: () -> Unit) {
+    val muatTerbaru by rememberUpdatedState(muat)
+    DisposableEffect(entri) {
+        val pengamat = LifecycleEventObserver { _, event ->
+            if (event == Lifecycle.Event.ON_RESUME) muatTerbaru()
+        }
+        entri.lifecycle.addObserver(pengamat)
+        onDispose { entri.lifecycle.removeObserver(pengamat) }
     }
 }
