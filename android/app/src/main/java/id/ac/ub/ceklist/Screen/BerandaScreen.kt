@@ -21,6 +21,13 @@ import id.ac.ub.ceklist.data.Tugas
 import id.ac.ub.ceklist.fitur_pantau_status.viewmodel.PantauStatusViewModel
 import id.ac.ub.ceklist.ui.komponen.BarNavigasiCeklist
 import id.ac.ub.ceklist.ui.komponen.MenuNavigasi
+import id.ac.ub.ceklist.fitur_pantau_status.screen.LabelPrioritas
+import id.ac.ub.ceklist.fitur_pantau_status.screen.LingkaranStatus
+import id.ac.ub.ceklist.ui.komponen.bayanganKartu
+import id.ac.ub.ceklist.ui.komponen.tombolNavy
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.Offset
 import id.ac.ub.ceklist.ui.theme.*
 import java.text.SimpleDateFormat
 import java.util.Calendar
@@ -157,16 +164,17 @@ fun BerandaScreen(
             // PROGRESS CARD
             item {
 
-                Card(
-                    modifier = Modifier.fillMaxWidth(),
-
-                    shape = RoundedCornerShape(24.dp),
-
-                    colors = CardDefaults.cardColors(
-                        containerColor = DeepBlue
-                    ),
-
-                    elevation = CardDefaults.cardElevation(6.dp)
+                // Kartu progres: gradasi navy + hiasan lingkaran, sama dengan kartu filter "Semua" di Tugas Saya
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .tombolNavy(RoundedCornerShape(24.dp))
+                        .drawBehind {
+                            val hiasan = Color.White.copy(alpha = 0.10f)
+                            val pusat = Offset(size.width, 0f)
+                            drawCircle(hiasan, radius = size.height * 0.95f, center = pusat)
+                            drawCircle(hiasan, radius = size.height * 0.55f, center = pusat)
+                        }
                 ) {
 
                     Column(
@@ -195,8 +203,7 @@ fun BerandaScreen(
                                 Text(
                                     text = "$persen%",
                                     color = Color.White,
-                                    fontWeight = FontWeight.Bold,
-                                    fontSize = 18.sp
+                                    style = MaterialTheme.typography.titleLarge
                                 )
                             }
 
@@ -205,14 +212,13 @@ fun BerandaScreen(
                                 Text(
                                     text = "Progres hari ini",
                                     color = Color.White,
-                                    fontWeight = FontWeight.Bold,
-                                    fontSize = 16.sp
+                                    style = MaterialTheme.typography.titleLarge
                                 )
 
                                 Text(
                                     text = "$selesai dari $total tugas selesai",
                                     color = Color.White.copy(alpha = 0.85f),
-                                    style = MaterialTheme.typography.bodySmall
+                                    style = MaterialTheme.typography.bodyMedium
                                 )
                             }
                         }
@@ -260,7 +266,7 @@ fun BerandaScreen(
                                     formatTanggal.format(sebelumnya.time)
                             }
                         ) {
-                            Text("‹", fontSize = 24.sp)
+                            Text("‹", style = MaterialTheme.typography.titleLarge, color = PrimaryText)
                         }
 
                         TextButton(
@@ -274,7 +280,7 @@ fun BerandaScreen(
                                     formatTanggal.format(berikutnya.time)
                             }
                         ) {
-                            Text("›", fontSize = 24.sp)
+                            Text("›", style = MaterialTheme.typography.titleLarge, color = PrimaryText)
                         }
                     }
 
@@ -312,7 +318,7 @@ fun BerandaScreen(
                                     ).format(hari.time).take(1),
 
                                     color = SecondaryText,
-                                    fontSize = 12.sp
+                                    style = MaterialTheme.typography.bodySmall
                                 )
 
                                 Box(
@@ -320,7 +326,7 @@ fun BerandaScreen(
                                         .size(36.dp)
                                         .background(
                                             if (dipilih)
-                                                CeklistBlue
+                                                WarnaNavyBeranda
                                             else
                                                 Color.Transparent,
 
@@ -338,7 +344,8 @@ fun BerandaScreen(
                                         color = if (dipilih)
                                             Color.White
                                         else
-                                            PrimaryText
+                                            PrimaryText,
+                                        style = MaterialTheme.typography.titleSmall
                                     )
                                 }
 
@@ -347,7 +354,7 @@ fun BerandaScreen(
                                         .size(5.dp)
                                         .background(
                                             if (adaTugas)
-                                                CeklistBlue
+                                                WarnaNavyBeranda
                                             else
                                                 Color.Transparent,
 
@@ -365,7 +372,7 @@ fun BerandaScreen(
 
                 Text(
                     text = "${formatJudul.format(kalenderTerpilih.time)} · ${tugasTerpilih.size} tugas",
-                    style = MaterialTheme.typography.titleMedium,
+                    style = MaterialTheme.typography.titleLarge,
                     color = PrimaryText
                 )
             }
@@ -461,14 +468,20 @@ fun BerandaScreen(
                                 color = SecondaryText
                             )
 
-                            TextButton(
-                                onClick = onTambahTugas,
-
-                                colors = ButtonDefaults.textButtonColors(
-                                    containerColor = LightBlue
-                                )
+                            // Tombol bergaya sama dengan tombol "+" (token tombolNavy)
+                            Box(
+                                modifier = Modifier
+                                    .height(48.dp)
+                                    .tombolNavy(RoundedCornerShape(50))
+                                    .clickable(onClick = onTambahTugas)
+                                    .padding(horizontal = 24.dp),
+                                contentAlignment = Alignment.Center
                             ) {
-                                Text("Tambah tugas")
+                                Text(
+                                    text = "Tambah tugas",
+                                    color = Color.White,
+                                    style = MaterialTheme.typography.labelLarge
+                                )
                             }
                         }
                     }
@@ -485,6 +498,11 @@ fun BerandaScreen(
                             tugas = tugas,
                             onKlik = {
                                 onBukaDetail(tugas.id)
+                            },
+                            // Memakai logika ubah status dari PantauStatusViewModel (UC-2),
+                            // ViewModel yang memang sudah dipakai Beranda untuk memuat tugas
+                            onCentang = {
+                                berandaViewModel.ubahStatusSelesai(tugas)
                             }
                         )
                     }
@@ -505,7 +523,7 @@ private fun LabelProgres(teks: String) {
         Text(
             text = teks,
             color = Color.White,
-            fontSize = 10.sp,
+            style = MaterialTheme.typography.labelMedium,
             modifier = Modifier.padding(
                 horizontal = 8.dp,
                 vertical = 5.dp
@@ -514,35 +532,17 @@ private fun LabelProgres(teks: String) {
     }
 }
 
-// Kartu tugas berdasarkan data API
+// Kartu tugas berdasarkan data API.
+// Lingkaran centang dan label prioritas memakai komponen yang sama dengan item di Tugas Saya (UC-2),
+// supaya tampilan tugas sama di semua halaman.
 @Composable
 private fun KartuTugasBeranda(
     tugas: Tugas,
-    onKlik: () -> Unit
+    onKlik: () -> Unit,
+    onCentang: () -> Unit
 ) {
 
     val sudahSelesai = tugas.selesai == 1
-
-    val (label, warna, latar) = when (tugas.urgensi) {
-
-        "rendah" -> Triple(
-            "Low",
-            PriorityLow,
-            LowBackground
-        )
-
-        "tinggi" -> Triple(
-            "High",
-            PriorityHigh,
-            HighBackground
-        )
-
-        else -> Triple(
-            "Medium",
-            Color(0xFF925600),
-            MediumBackground
-        )
-    }
 
     Row(
         modifier = Modifier.fillMaxWidth(),
@@ -554,22 +554,18 @@ private fun KartuTugasBeranda(
 
         Text(
             text = tugas.tenggat.drop(11).take(5),
-            fontSize = 11.sp,
+            style = MaterialTheme.typography.bodySmall,
             color = SecondaryText
         )
 
-        Card(
+        // Kartu putih dengan bayangan yang sama seperti kartu di Tugas Saya (token bayanganKartu)
+        Box(
             modifier = Modifier
                 .weight(1f)
-                .clickable(onClick = onKlik),
-
-            shape = RoundedCornerShape(18.dp),
-
-            colors = CardDefaults.cardColors(
-                containerColor = CeklistSurface
-            ),
-
-            elevation = CardDefaults.cardElevation(3.dp)
+                .bayanganKartu(RoundedCornerShape(18.dp))
+                .background(CeklistSurface, RoundedCornerShape(18.dp))
+                .clip(RoundedCornerShape(18.dp))
+                .clickable(onClick = onKlik)
         ) {
 
             Row(
@@ -577,14 +573,14 @@ private fun KartuTugasBeranda(
 
                 verticalAlignment = Alignment.CenterVertically,
 
-                horizontalArrangement = Arrangement.spacedBy(10.dp)
+                horizontalArrangement = Arrangement.spacedBy(12.dp)
             ) {
 
-                Text(
-                    text = if (sudahSelesai) "●" else "○",
-                    color = if (sudahSelesai)
-                        StatusSelesai else SecondaryText,
-                    fontSize = 20.sp
+                // Lingkaran centang: kosong = belum, terisi + centang = selesai (sama dengan UC-2)
+                LingkaranStatus(
+                    selesai = sudahSelesai,
+                    onKlik = onCentang,
+                    ukuran = 22.dp
                 )
 
                 Column(
@@ -594,7 +590,7 @@ private fun KartuTugasBeranda(
                     Text(
                         text = tugas.judul,
 
-                        style = MaterialTheme.typography.bodyMedium,
+                        style = MaterialTheme.typography.titleSmall,
 
                         color = if (sudahSelesai)
                             MutedText else PrimaryText,
@@ -612,22 +608,12 @@ private fun KartuTugasBeranda(
                     )
                 }
 
-                Surface(
-                    shape = RoundedCornerShape(50),
-                    color = latar
-                ) {
-
-                    Text(
-                        text = label,
-                        color = warna,
-                        fontSize = 10.sp,
-                        modifier = Modifier.padding(
-                            horizontal = 9.dp,
-                            vertical = 5.dp
-                        )
-                    )
-                }
+                // Bendera + label Indonesia (Rendah / Sedang / Tinggi), sama dengan UC-2
+                LabelPrioritas(urgensi = tugas.urgensi)
             }
         }
     }
 }
+
+/** Navy yang sama dengan kartu "Semua", tombol "+", dan tombol "Tandai selesai". */
+private val WarnaNavyBeranda = Color(0xFF1E40AF)
