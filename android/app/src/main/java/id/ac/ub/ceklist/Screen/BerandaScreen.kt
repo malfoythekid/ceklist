@@ -29,6 +29,7 @@ fun BerandaScreen(
     onTambahTugas: () -> Unit,
     onPantauTugas: () -> Unit,
     onBukaDetail: (Int) -> Unit,
+    onKeRekap: () -> Unit = {},
     berandaViewModel: PantauStatusViewModel = viewModel()
 ) {
 
@@ -143,12 +144,15 @@ fun BerandaScreen(
                             )
                         }
 
-                        // UC-3 belum dihubungkan
+                        // UC-3: Rekap produktivitas bulanan
                         TextButton(
-                            onClick = {},
-                            enabled = false
+                            onClick = onKeRekap
                         ) {
-                            Text("Rekap", fontSize = 12.sp)
+                            Text(
+                                "Rekap",
+                                color = SecondaryText,
+                                fontSize = 12.sp
+                            )
                         }
                     }
                 }

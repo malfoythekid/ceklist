@@ -32,4 +32,8 @@ interface CeklistApi {
     suspend fun hapusTugas(
         @Path("id") id: Int
     ): PesanResponse
+
+    // UC-3: Rekap jumlah tugas selesai per bulan dalam satu tahun
+    @GET("rekap")
+    suspend fun getRekap(@Query("tahun") tahun: Int): List<RekapBulanan>
 }
