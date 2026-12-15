@@ -19,6 +19,8 @@ import androidx.compose.ui.unit.sp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import id.ac.ub.ceklist.data.Tugas
 import id.ac.ub.ceklist.fitur_pantau_status.viewmodel.PantauStatusViewModel
+import id.ac.ub.ceklist.ui.komponen.BarNavigasiCeklist
+import id.ac.ub.ceklist.ui.komponen.MenuNavigasi
 import id.ac.ub.ceklist.ui.theme.*
 import java.text.SimpleDateFormat
 import java.util.Calendar
@@ -103,80 +105,29 @@ fun BerandaScreen(
         containerColor = CeklistBackground,
 
         bottomBar = {
-
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .navigationBarsPadding()
-                    .padding(20.dp),
-
-                horizontalArrangement = Arrangement.spacedBy(12.dp),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-
-                Surface(
-                    modifier = Modifier.weight(1f),
-                    shape = RoundedCornerShape(50),
-                    color = CeklistSurface,
-                    shadowElevation = 6.dp
-                ) {
-
-                    Row(
-                        horizontalArrangement = Arrangement.SpaceEvenly,
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-
-                        TextButton(
-                            onClick = {
-                                tanggalDipilih = tanggalHariIni
-                            }
-                        ) {
-                            Text("Beranda", fontSize = 12.sp)
-                        }
-
-                        TextButton(
-                            onClick = onPantauTugas
-                        ) {
-                            Text(
-                                "Tugas",
-                                color = SecondaryText,
-                                fontSize = 12.sp
-                            )
-                        }
-
-                        // UC-3: Rekap produktivitas bulanan
-                        TextButton(
-                            onClick = onKeRekap
-                        ) {
-                            Text(
-                                "Rekap",
-                                color = SecondaryText,
-                                fontSize = 12.sp
-                            )
-                        }
-                    }
-                }
-
-                FloatingActionButton(
-                    onClick = onTambahTugas,
-                    shape = RoundedCornerShape(50),
-                    containerColor = CeklistBlue,
-                    contentColor = Color.White,
-                    modifier = Modifier.size(52.dp)
-                ) {
-                    Text("+", fontSize = 28.sp)
-                }
-            }
+            BarNavigasiCeklist(
+                menuAktif = MenuNavigasi.BERANDA,
+                // Menekan Beranda saat sudah di Beranda: kembali ke tanggal hari ini
+                onKeBeranda = { tanggalDipilih = tanggalHariIni },
+                onKeTugas = onPantauTugas,
+                onKeRekap = onKeRekap,
+                onTambahTugas = onTambahTugas
+            )
         }
 
     ) { paddingScaffold ->
 
         LazyColumn(
+            // Bar navigasi melayang di atas daftar: hanya padding atas yang dipakai,
+            // padding bawah dipindah ke contentPadding supaya daftar terlihat tembus di belakang bar
             modifier = Modifier
-                .padding(paddingScaffold)
+                .padding(top = paddingScaffold.calculateTopPadding())
                 .fillMaxSize(),
 
-            contentPadding = PaddingValues(20.dp),
+            contentPadding = PaddingValues(
+                start = 20.dp, end = 20.dp, top = 20.dp,
+                bottom = paddingScaffold.calculateBottomPadding() + 20.dp
+            ),
 
             verticalArrangement = Arrangement.spacedBy(14.dp)
         ) {

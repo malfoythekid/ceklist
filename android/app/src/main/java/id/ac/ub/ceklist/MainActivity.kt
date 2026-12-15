@@ -3,7 +3,10 @@ package id.ac.ub.ceklist
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
+import androidx.compose.animation.EnterTransition
+import androidx.compose.animation.ExitTransition
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -45,7 +48,16 @@ class MainActivity : ComponentActivity() {
             CeklistTheme {
                 val navController = rememberNavController()
 
-                NavHost(navController = navController, startDestination = RuteNavigasi.BERANDA) {
+                NavHost(
+                    navController = navController,
+                    startDestination = RuteNavigasi.BERANDA,
+                    // Transisi bawaan Navigation Compose adalah fade 700 ms, terasa lambat.
+                    // Animasi dimatikan supaya pindah halaman langsung tampil.
+                    enterTransition = { EnterTransition.None },
+                    exitTransition = { ExitTransition.None },
+                    popEnterTransition = { EnterTransition.None },
+                    popExitTransition = { ExitTransition.None }
+                ) {
                     // UC-1: Beranda dan tambah tugas
                     composable(RuteNavigasi.BERANDA) {
 
@@ -107,7 +119,7 @@ class MainActivity : ComponentActivity() {
                     }
 
                     // UC-2: daftar status tugas
-                    composable(RuteNavigasi.PANTAU_STATUS) {
+                    composable(RuteNavigasi.PANTAU_STATUS) { entriPantau ->
 
                         var tampilTambahTugas by rememberSaveable {
                             mutableStateOf(false)
@@ -115,7 +127,17 @@ class MainActivity : ComponentActivity() {
 
                         val catatViewModel: CatatTugasViewModel = viewModel()
 
-                        val pantauViewModel: PantauStatusViewModel = viewModel()
+                        // ViewModel UC-2 disimpan di entri Beranda (yang selalu ada di back stack),
+                        // bukan di entri halaman ini. Jadi saat halaman Tugas dibuka lagi, data lama
+                        // langsung tampil (tanpa loading) sambil dimuat ulang di belakang.
+                        // key berbeda supaya tidak sama dengan PantauStatusViewModel milik Beranda.
+                        val entriBeranda = remember(entriPantau) {
+                            navController.getBackStackEntry(RuteNavigasi.BERANDA)
+                        }
+                        val pantauViewModel: PantauStatusViewModel = viewModel(
+                            viewModelStoreOwner = entriBeranda,
+                            key = "pantau_status_tugas_saya"
+                        )
 
                         DaftarStatusTugasScreen(
                             onBukaDetailTugas = { idTugas ->
