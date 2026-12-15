@@ -96,6 +96,7 @@ import java.util.Locale
 fun DaftarStatusTugasScreen(
     onBukaDetailTugas: (idTugas: Int) -> Unit,
     onKeBeranda: () -> Unit = {},
+    onKeRekap: () -> Unit = {},
     onTambahTugas: () -> Unit = {},
     pantauStatusViewModel: PantauStatusViewModel = viewModel()
 ) {
@@ -121,7 +122,11 @@ fun DaftarStatusTugasScreen(
     Scaffold(
         containerColor = CeklistBackground,
         bottomBar = {
-            BarNavigasiBawah(onKeBeranda = onKeBeranda, onTambahTugas = onTambahTugas)
+            BarNavigasiBawah(
+                onKeBeranda = onKeBeranda,
+                onKeRekap = onKeRekap,
+                onTambahTugas = onTambahTugas
+            )
         }
     ) { paddingScaffold ->
 
@@ -596,7 +601,11 @@ private fun KotakPesan(
 
 /** Bar navigasi bawah, gayanya mengikuti BerandaScreen (di sini "Tugas" yang aktif). */
 @Composable
-private fun BarNavigasiBawah(onKeBeranda: () -> Unit, onTambahTugas: () -> Unit) {
+private fun BarNavigasiBawah(
+    onKeBeranda: () -> Unit,
+    onKeRekap: () -> Unit,
+    onTambahTugas: () -> Unit
+) {
     Row(
         modifier = Modifier
             .fillMaxWidth()
@@ -621,9 +630,9 @@ private fun BarNavigasiBawah(onKeBeranda: () -> Unit, onTambahTugas: () -> Unit)
                 TextButton(onClick = {}) {
                     Text("Tugas", color = CeklistBlue, fontSize = 12.sp, fontWeight = FontWeight.Bold)
                 }
-                // UC-3 belum dihubungkan
-                TextButton(onClick = {}, enabled = false) {
-                    Text("Rekap", fontSize = 12.sp)
+                // UC-3: Rekap produktivitas bulanan
+                TextButton(onClick = onKeRekap) {
+                    Text("Rekap", color = SecondaryText, fontSize = 12.sp)
                 }
             }
         }

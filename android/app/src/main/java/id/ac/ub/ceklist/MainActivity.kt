@@ -25,12 +25,15 @@ import androidx.compose.runtime.collectAsState
 import id.ac.ub.ceklist.fitur_catat_tugas.screen.HapusTugasDialog
 import id.ac.ub.ceklist.fitur_catat_tugas.viewmodel.HapusTugasViewModel
 import id.ac.ub.ceklist.fitur_pantau_status.viewmodel.DetailStatusTugasViewModel
+import id.ac.ub.ceklist.fitur_rekap_produktivitas.screen.RekapProduktivitasScreen
+import id.ac.ub.ceklist.fitur_rekap_produktivitas.viewmodel.RekapProduktivitasViewModel
 
-/** Daftar route navigasi aplikasi. UC-1 dan UC-3 nanti ditambahkan di sini. */
+/** Daftar route navigasi aplikasi. */
 object RuteNavigasi {
     const val BERANDA = "beranda"
     const val CATAT_TUGAS = "catat_tugas"
     const val PANTAU_STATUS = "pantau_status"
+    const val REKAP_PRODUKTIVITAS = "rekap_produktivitas"
     const val DETAIL_STATUS = "pantau_status/detail/{idTugas}"
     fun detailStatus(idTugas: Int) = "pantau_status/detail/$idTugas"
 }
@@ -70,6 +73,14 @@ class MainActivity : ComponentActivity() {
                                 navController.navigate(
                                     RuteNavigasi.detailStatus(idTugas)
                                 )
+                            },
+
+                            onKeRekap = {
+                                navController.navigate(
+                                    RuteNavigasi.REKAP_PRODUKTIVITAS
+                                ) {
+                                    launchSingleTop = true
+                                }
                             },
 
                             berandaViewModel = berandaViewModel
@@ -116,6 +127,14 @@ class MainActivity : ComponentActivity() {
                                 navController.popBackStack(RuteNavigasi.BERANDA, inclusive = false)
                             },
 
+                            // Tombol "Rekap" di bar bawah (UC-3)
+                            onKeRekap = {
+                                navController.navigate(RuteNavigasi.REKAP_PRODUKTIVITAS) {
+                                    popUpTo(RuteNavigasi.BERANDA) { inclusive = false }
+                                    launchSingleTop = true
+                                }
+                            },
+
                             // Tombol "+" di bar bawah
                             onTambahTugas = {
                                 catatViewModel.resetFormulir()
@@ -138,6 +157,57 @@ class MainActivity : ComponentActivity() {
 
                                     // Memperbarui daftar tugas
                                     pantauViewModel.muatDaftarTugas()
+                                },
+
+                                catatTugasViewModel = catatViewModel
+                            )
+                        }
+                    }
+
+                    // UC-3: rekap produktivitas bulanan
+                    composable(RuteNavigasi.REKAP_PRODUKTIVITAS) {
+
+                        var tampilTambahTugas by rememberSaveable {
+                            mutableStateOf(false)
+                        }
+
+                        val catatViewModel: CatatTugasViewModel = viewModel()
+                        val rekapViewModel: RekapProduktivitasViewModel = viewModel()
+
+                        RekapProduktivitasScreen(
+                            onKeBeranda = {
+                                navController.popBackStack(RuteNavigasi.BERANDA, inclusive = false)
+                            },
+
+                            onKeTugas = {
+                                navController.navigate(RuteNavigasi.PANTAU_STATUS) {
+                                    popUpTo(RuteNavigasi.BERANDA) { inclusive = false }
+                                    launchSingleTop = true
+                                }
+                            },
+
+                            onTambahTugas = {
+                                catatViewModel.resetFormulir()
+                                tampilTambahTugas = true
+                            },
+
+                            onBukaDetailTugas = { idTugas ->
+                                navController.navigate(RuteNavigasi.detailStatus(idTugas))
+                            },
+
+                            rekapViewModel = rekapViewModel
+                        )
+
+                        // Bottom sheet tambah tugas (UC-1) juga bisa dibuka dari halaman Rekap
+                        if (tampilTambahTugas) {
+                            CatatTugasScreen(
+                                onKembali = {
+                                    tampilTambahTugas = false
+                                },
+
+                                onBerhasil = {
+                                    tampilTambahTugas = false
+                                    rekapViewModel.muatRekap()
                                 },
 
                                 catatTugasViewModel = catatViewModel

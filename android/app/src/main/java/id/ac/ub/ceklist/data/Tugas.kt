@@ -29,3 +29,9 @@ data class TambahTugasResponse(
     val id: Int,
     val pesan: String
 )
+
+// UC-3: Response rekap jumlah tugas selesai per bulan
+data class RekapBulanan(
+    val bulan: Int,
+    val jumlah_selesai: Int
+)
