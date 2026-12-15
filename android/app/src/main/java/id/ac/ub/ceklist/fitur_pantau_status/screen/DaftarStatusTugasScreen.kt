@@ -39,6 +39,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.CircularProgressIndicator
@@ -71,7 +72,9 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import id.ac.ub.ceklist.data.Tugas
 import id.ac.ub.ceklist.fitur_pantau_status.viewmodel.FilterStatusTugas
 import id.ac.ub.ceklist.fitur_pantau_status.viewmodel.PantauStatusViewModel
+import androidx.compose.ui.tooling.preview.Preview
 import id.ac.ub.ceklist.ui.theme.CeklistBackground
+import id.ac.ub.ceklist.ui.theme.CeklistTheme
 import id.ac.ub.ceklist.ui.theme.CeklistBlue
 import id.ac.ub.ceklist.ui.theme.CeklistBorder
 import id.ac.ub.ceklist.ui.theme.CeklistSurface
@@ -119,6 +122,9 @@ fun DaftarStatusTugasScreen(
     // saat kartu ditekan (tidak perlu menunggu jawaban server).
     val barisDaftar = susunBarisDaftar(semua, uiState.filterAktif)
 
+    // Menyimpan posisi scroll daftar; tetap ada saat layar diputar
+    val posisiDaftar = rememberLazyListState()
+
     Scaffold(
         containerColor = CeklistBackground,
         bottomBar = {
@@ -131,6 +137,7 @@ fun DaftarStatusTugasScreen(
     ) { paddingScaffold ->
 
         LazyColumn(
+            state = posisiDaftar,
             modifier = Modifier
                 .padding(paddingScaffold)
                 .fillMaxSize(),
@@ -786,4 +793,27 @@ internal fun waktuRelatif(tenggat: String): String {
             .format(tanggal)
     }
     return "$label · $jam"
+}
+
+/** Preview satu item daftar status tugas (untuk subbab RowView/ItemView di laporan). */
+@Preview(showBackground = true, widthDp = 360)
+@Composable
+fun PreviewItemStatusTugas() {
+    CeklistTheme {
+        ItemStatusTugas(
+            tugas = Tugas(
+                id = 1,
+                judul = "Laporan Praktikum Basis Data",
+                catatan = null,
+                tenggat = "2026-12-16 23:59:00",
+                urgensi = "tinggi",
+                selesai = 0,
+                waktu_selesai = null,
+                status = "belum"
+            ),
+            tampilkanGaris = false,
+            onCentangSelesai = {},
+            onKlikItem = {}
+        )
+    }
 }
