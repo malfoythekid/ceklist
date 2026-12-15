@@ -407,9 +407,9 @@ fun CatatTugasScreen(
                 ) {
 
                     val daftarPrioritas = listOf(
-                        Triple("rendah", "Low", PriorityLow),
-                        Triple("sedang", "Medium", PriorityMedium),
-                        Triple("tinggi", "High", PriorityHigh)
+                        Triple("rendah", "Rendah", PriorityLow),
+                        Triple("sedang", "Sedang", PriorityMedium),
+                        Triple("tinggi", "Tinggi", PriorityHigh)
                     )
 
                     daftarPrioritas.forEach { (nilai, label, warna) ->
