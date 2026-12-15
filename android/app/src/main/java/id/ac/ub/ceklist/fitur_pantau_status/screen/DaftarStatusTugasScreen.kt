@@ -39,6 +39,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.CircularProgressIndicator
@@ -71,7 +72,12 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import id.ac.ub.ceklist.data.Tugas
 import id.ac.ub.ceklist.fitur_pantau_status.viewmodel.FilterStatusTugas
 import id.ac.ub.ceklist.fitur_pantau_status.viewmodel.PantauStatusViewModel
+import androidx.compose.ui.tooling.preview.Preview
+import id.ac.ub.ceklist.ui.komponen.BarNavigasiCeklist
+import id.ac.ub.ceklist.ui.komponen.bayanganKartu
+import id.ac.ub.ceklist.ui.komponen.MenuNavigasi
 import id.ac.ub.ceklist.ui.theme.CeklistBackground
+import id.ac.ub.ceklist.ui.theme.CeklistTheme
 import id.ac.ub.ceklist.ui.theme.CeklistBlue
 import id.ac.ub.ceklist.ui.theme.CeklistBorder
 import id.ac.ub.ceklist.ui.theme.CeklistSurface
@@ -119,11 +125,16 @@ fun DaftarStatusTugasScreen(
     // saat kartu ditekan (tidak perlu menunggu jawaban server).
     val barisDaftar = susunBarisDaftar(semua, uiState.filterAktif)
 
+    // Menyimpan posisi scroll daftar; tetap ada saat layar diputar
+    val posisiDaftar = rememberLazyListState()
+
     Scaffold(
         containerColor = CeklistBackground,
         bottomBar = {
-            BarNavigasiBawah(
+            BarNavigasiCeklist(
+                menuAktif = MenuNavigasi.TUGAS,
                 onKeBeranda = onKeBeranda,
+                onKeTugas = {},
                 onKeRekap = onKeRekap,
                 onTambahTugas = onTambahTugas
             )
@@ -131,10 +142,16 @@ fun DaftarStatusTugasScreen(
     ) { paddingScaffold ->
 
         LazyColumn(
+            state = posisiDaftar,
+            // Bar navigasi melayang di atas daftar: hanya padding atas yang dipakai,
+            // padding bawah dipindah ke contentPadding supaya daftar terlihat tembus di belakang bar
             modifier = Modifier
-                .padding(paddingScaffold)
+                .padding(top = paddingScaffold.calculateTopPadding())
                 .fillMaxSize(),
-            contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 20.dp, bottom = 24.dp)
+            contentPadding = PaddingValues(
+                start = 16.dp, end = 16.dp, top = 20.dp,
+                bottom = paddingScaffold.calculateBottomPadding() + 24.dp
+            )
         ) {
 
             // JUDUL HALAMAN
@@ -222,6 +239,13 @@ fun DaftarStatusTugasScreen(
                             // Animasi halus saat tugas pindah kelompok (misalnya setelah dicentang)
                             .animateItem()
                             .fillMaxWidth()
+                            // Bayangan kartu (token bersama, sama dengan kartu di Detail)
+                            .bayanganKartu(
+                                bentukBaris(
+                                    pertama = index == 0,
+                                    terakhir = index == barisDaftar.lastIndex
+                                )
+                            )
                             .background(
                                 CeklistSurface,
                                 bentukBaris(
@@ -239,13 +263,12 @@ fun DaftarStatusTugasScreen(
                                 pertama = index == 0
                             )
 
-                            // Rata kiri, sejajar dengan judul kelompok
-                            // Tingginya sama dengan satu baris tugas, jadi kelompok tidak
-                            // memendek/memanjang saat tugas masuk atau keluar.
+                            // Rata kiri, sejajar dengan judul kelompok.
+                            // Dibuat lebih pendek dari baris tugas supaya tidak ada ruang kosong besar.
                             is BarisDaftar.Kosong -> Box(
                                 modifier = Modifier
                                     .fillMaxWidth()
-                                    .height(TINGGI_BARIS_TUGAS),
+                                    .height(TINGGI_BARIS_KOSONG),
                                 contentAlignment = Alignment.CenterStart
                             ) {
                                 Text(
@@ -396,8 +419,8 @@ private fun KartuRingkasan(
                     Text(
                         text = jumlah.toString(),
                         color = Color.White,
-                        fontSize = if (dipilih) 32.sp else 28.sp,
-                        fontWeight = FontWeight.ExtraBold
+                        // Angka kartu: paling menonjol (32)
+                        style = MaterialTheme.typography.headlineLarge
                     )
                 }
                 Row(
@@ -407,8 +430,8 @@ private fun KartuRingkasan(
                     Text(
                         text = gaya.label,
                         color = Color.White,
-                        style = MaterialTheme.typography.titleSmall,
-                        fontWeight = if (dipilih) FontWeight.ExtraBold else FontWeight.SemiBold,
+                        // Label kartu (16 ExtraBold)
+                        style = MaterialTheme.typography.titleMedium,
                         modifier = Modifier.weight(1f)
                     )
                     if (dipilih) {
@@ -467,7 +490,7 @@ fun ItemStatusTugas(
                 // Judul lengkap tetap bisa dibaca di halaman Detail.
                 Text(
                     text = tugas.judul,
-                    style = MaterialTheme.typography.bodyLarge.copy(lineHeight = 20.sp),
+                    style = MaterialTheme.typography.titleSmall,
                     color = if (sudahSelesai) MutedText else PrimaryText,
                     textDecoration = if (sudahSelesai) TextDecoration.LineThrough else TextDecoration.None,
                     maxLines = 2,
@@ -496,8 +519,11 @@ fun ItemStatusTugas(
 /* ---------------------- Komponen bersama UC-2 ---------------------- */
 /* (dipakai juga oleh DetailStatusTugasScreen) */
 
-/** Tinggi minimal satu baris tugas, dipakai juga untuk baris "Tidak ada tugas". */
+/** Tinggi minimal satu baris tugas. */
 private val TINGGI_BARIS_TUGAS = 64.dp
+
+/** Tinggi baris "Tidak ada tugas". */
+private val TINGGI_BARIS_KOSONG = 36.dp
 
 internal val WarnaAbuGelap = Color(0xFF3D4A5C)
 // Warna status "Belum selesai": oranye, jelas beda dari merah Terlambat
@@ -565,8 +591,7 @@ fun LabelPrioritas(
         Text(
             text = gaya.teks,
             color = gaya.warnaTeks,
-            style = gayaTeks,
-            fontWeight = FontWeight.Bold
+            style = gayaTeks
         )
     }
 }
@@ -595,56 +620,6 @@ private fun KotakPesan(
             if (teksTombol != null) {
                 TextButton(onClick = onTombol) { Text(teksTombol, color = CeklistBlue) }
             }
-        }
-    }
-}
-
-/** Bar navigasi bawah, gayanya mengikuti BerandaScreen (di sini "Tugas" yang aktif). */
-@Composable
-private fun BarNavigasiBawah(
-    onKeBeranda: () -> Unit,
-    onKeRekap: () -> Unit,
-    onTambahTugas: () -> Unit
-) {
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .navigationBarsPadding()
-            .padding(20.dp),
-        horizontalArrangement = Arrangement.spacedBy(12.dp),
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        Surface(
-            modifier = Modifier.weight(1f),
-            shape = RoundedCornerShape(50),
-            color = CeklistSurface,
-            shadowElevation = 6.dp
-        ) {
-            Row(
-                horizontalArrangement = Arrangement.SpaceEvenly,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                TextButton(onClick = onKeBeranda) {
-                    Text("Beranda", color = SecondaryText, fontSize = 12.sp)
-                }
-                TextButton(onClick = {}) {
-                    Text("Tugas", color = CeklistBlue, fontSize = 12.sp, fontWeight = FontWeight.Bold)
-                }
-                // UC-3: Rekap produktivitas bulanan
-                TextButton(onClick = onKeRekap) {
-                    Text("Rekap", color = SecondaryText, fontSize = 12.sp)
-                }
-            }
-        }
-
-        FloatingActionButton(
-            onClick = onTambahTugas,
-            shape = RoundedCornerShape(50),
-            containerColor = CeklistBlue,
-            contentColor = Color.White,
-            modifier = Modifier.size(52.dp)
-        ) {
-            Text("+", fontSize = 28.sp)
         }
     }
 }
@@ -716,7 +691,8 @@ private fun JudulKelompok(kelompok: KelompokTugas, jumlah: Int, pertama: Boolean
     ) {
         Text(
             text = kelompok.judul,
-            style = MaterialTheme.typography.titleMedium,
+            // Judul kelompok (18) lebih besar dari judul tugas (16) sesuai prioritas informasi
+            style = MaterialTheme.typography.titleLarge,
             color = PrimaryText
         )
         Text(
@@ -786,4 +762,27 @@ internal fun waktuRelatif(tenggat: String): String {
             .format(tanggal)
     }
     return "$label · $jam"
+}
+
+/** Preview satu item daftar status tugas (untuk subbab RowView/ItemView di laporan). */
+@Preview(showBackground = true, widthDp = 360)
+@Composable
+fun PreviewItemStatusTugas() {
+    CeklistTheme {
+        ItemStatusTugas(
+            tugas = Tugas(
+                id = 1,
+                judul = "Laporan Praktikum Basis Data",
+                catatan = null,
+                tenggat = "2026-12-16 23:59:00",
+                urgensi = "tinggi",
+                selesai = 0,
+                waktu_selesai = null,
+                status = "belum"
+            ),
+            tampilkanGaris = false,
+            onCentangSelesai = {},
+            onKlikItem = {}
+        )
+    }
 }

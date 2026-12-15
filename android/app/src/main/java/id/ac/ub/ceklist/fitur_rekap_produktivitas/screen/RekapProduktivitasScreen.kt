@@ -51,6 +51,8 @@ import id.ac.ub.ceklist.data.Tugas
 import id.ac.ub.ceklist.fitur_rekap_produktivitas.viewmodel.RekapProduktivitasViewModel
 import id.ac.ub.ceklist.fitur_rekap_produktivitas.viewmodel.TitikRekapBulanan
 import id.ac.ub.ceklist.fitur_rekap_produktivitas.viewmodel.formatTanggalIndonesia
+import id.ac.ub.ceklist.ui.komponen.BarNavigasiCeklist
+import id.ac.ub.ceklist.ui.komponen.MenuNavigasi
 import id.ac.ub.ceklist.ui.theme.CeklistBackground
 import id.ac.ub.ceklist.ui.theme.CeklistBlue
 import id.ac.ub.ceklist.ui.theme.CeklistBorder
@@ -96,18 +98,25 @@ fun RekapProduktivitasScreen(
     Scaffold(
         containerColor = CeklistBackground,
         bottomBar = {
-            BarNavigasiRekap(
+            BarNavigasiCeklist(
+                menuAktif = MenuNavigasi.REKAP,
                 onKeBeranda = onKeBeranda,
                 onKeTugas = onKeTugas,
+                onKeRekap = {},
                 onTambahTugas = onTambahTugas
             )
         }
     ) { paddingScaffold ->
         LazyColumn(
+            // Bar navigasi melayang di atas daftar: hanya padding atas yang dipakai,
+            // padding bawah dipindah ke contentPadding supaya daftar terlihat tembus di belakang bar
             modifier = Modifier
-                .padding(paddingScaffold)
+                .padding(top = paddingScaffold.calculateTopPadding())
                 .fillMaxSize(),
-            contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 20.dp, bottom = 24.dp),
+            contentPadding = PaddingValues(
+                start = 16.dp, end = 16.dp, top = 20.dp,
+                bottom = paddingScaffold.calculateBottomPadding() + 24.dp
+            ),
             verticalArrangement = Arrangement.spacedBy(14.dp)
         ) {
             // HEADER REKAP
@@ -818,50 +827,3 @@ private fun KartuErrorRekap(
     }
 }
 
-@Composable
-private fun BarNavigasiRekap(
-    onKeBeranda: () -> Unit,
-    onKeTugas: () -> Unit,
-    onTambahTugas: () -> Unit
-) {
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .navigationBarsPadding()
-            .padding(20.dp),
-        horizontalArrangement = Arrangement.spacedBy(12.dp),
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        Surface(
-            modifier = Modifier.weight(1f),
-            shape = RoundedCornerShape(50),
-            color = CeklistSurface,
-            shadowElevation = 6.dp
-        ) {
-            Row(
-                horizontalArrangement = Arrangement.SpaceEvenly,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                TextButton(onClick = onKeBeranda) {
-                    Text("Beranda", color = SecondaryText, fontSize = 12.sp)
-                }
-                TextButton(onClick = onKeTugas) {
-                    Text("Tugas", color = SecondaryText, fontSize = 12.sp)
-                }
-                TextButton(onClick = {}) {
-                    Text("Rekap", color = CeklistBlue, fontSize = 12.sp, fontWeight = FontWeight.Bold)
-                }
-            }
-        }
-
-        FloatingActionButton(
-            onClick = onTambahTugas,
-            shape = RoundedCornerShape(50),
-            containerColor = CeklistBlue,
-            contentColor = Color.White,
-            modifier = Modifier.size(52.dp)
-        ) {
-            Text("+", fontSize = 28.sp)
-        }
-    }
-}

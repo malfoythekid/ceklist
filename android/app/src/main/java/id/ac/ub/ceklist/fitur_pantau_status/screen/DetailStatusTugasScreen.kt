@@ -1,5 +1,15 @@
 package id.ac.ub.ceklist.fitur_pantau_status.screen
 
+import androidx.compose.foundation.border
+import id.ac.ub.ceklist.ui.komponen.bayanganKartu
+import id.ac.ub.ceklist.ui.komponen.kacaBerwarna
+import id.ac.ub.ceklist.ui.komponen.kacaPutih
+import id.ac.ub.ceklist.ui.komponen.tombolNavy
+import androidx.compose.foundation.clickable
+import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
+import id.ac.ub.ceklist.ui.theme.LightBlue
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -13,7 +23,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -63,7 +72,7 @@ import java.util.Date
 
 /* ------------------------------------------------------------------
  * UC-2: Halaman "Detail tugas"
- * - Label status + keterangan waktu ("sisa 2 hari", "lewat 32 menit", "tepat waktu")
+ * - Label status + keterangan waktu ("Tersisa 2 hari", "Melewati tenggat 32 menit", "Diselesaikan tepat waktu")
  * - Kartu info: Tenggat, Prioritas, Deskripsi
  * - Kartu Riwayat status: Dibuat dan Diselesaikan
  * - Satu tombol bawah untuk mengubah status (PATCH /api/tugas/{id}/status)
@@ -115,9 +124,7 @@ fun DetailStatusTugasScreen(
                 TombolUbahStatus(
                     sudahSelesai = tugas.selesai == 1,
                     sedangMenyimpan = uiState.sedangMenyimpan,
-                    onKlik = { detailViewModel.ubahStatusSelesai() },
-                    onEdit = onEdit?.let { aksi -> { aksi(tugas.id) } },
-                    onHapus = onHapus?.let { aksi -> { aksi(tugas.id) } }
+                    onKlik = { detailViewModel.ubahStatusSelesai() }
                 )
             }
         }
@@ -131,31 +138,52 @@ fun DetailStatusTugasScreen(
                 .padding(horizontal = 16.dp)
         ) {
 
-            // BAR ATAS: tombol kembali bulat + judul halaman
+            // BAR ATAS: tombol kembali, judul halaman, lalu ikon Edit dan Hapus di kanan
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
                     .padding(top = 16.dp, bottom = 20.dp),
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(16.dp)
+                horizontalArrangement = Arrangement.spacedBy(12.dp)
             ) {
-                Surface(
-                    onClick = onKembali,
-                    shape = CircleShape,
-                    color = CeklistSurface,
-                    shadowElevation = 2.dp,
-                    modifier = Modifier.size(44.dp)
+                // Tombol kembali: gaya kaca putih yang sama dengan pil navbar
+                Box(
+                    modifier = Modifier
+                        .size(48.dp)
+                        .kacaPutih(CircleShape)
+                        .clickable(onClick = onKembali),
+                    contentAlignment = Alignment.Center
                 ) {
-                    Box(contentAlignment = Alignment.Center) {
-                        IkonUc2(jenis = JenisIkon.PANAH_KIRI, warna = PrimaryText, ukuran = 22.dp)
-                    }
+                    IkonUc2(jenis = JenisIkon.PANAH_KIRI, warna = PrimaryText, ukuran = 22.dp)
                 }
                 Text(
                     text = "Detail tugas",
-                    style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.Bold,
-                    color = PrimaryText
+                    style = MaterialTheme.typography.titleLarge,
+                    color = PrimaryText,
+                    modifier = Modifier.weight(1f)
                 )
+                // Ikon hanya muncul jika fitur edit/hapus (UC-1) disambungkan dan data sudah ada
+                // Ikon tetap tampil saat status sedang disimpan (tidak berkedip);
+                // ketukan diabaikan sementara lewat parameter aktif.
+                if (tugas != null) {
+                    if (onEdit != null) {
+                        TombolIkonBulat(
+                            ikon = JenisIkon.PENSIL,
+                            warna = PrimaryText,
+                            aktif = !uiState.sedangMenyimpan,
+                            onKlik = { onEdit(tugas.id) }
+                        )
+                    }
+                    if (onHapus != null) {
+                        // Konfirmasi hapus tetap lewat dialog dari UC-1
+                        TombolIkonBulat(
+                            ikon = JenisIkon.SAMPAH,
+                            warna = WarnaCrimson,
+                            aktif = !uiState.sedangMenyimpan,
+                            onKlik = { onHapus(tugas.id) }
+                        )
+                    }
+                }
             }
 
             uiState.pesanError?.let { pesan ->
@@ -273,8 +301,8 @@ private fun KartuInfoTugas(tugas: Tugas) {
 private fun KartuRiwayatStatus(tugas: Tugas) {
     Text(
         text = "Riwayat status",
-        style = MaterialTheme.typography.titleMedium,
-        fontWeight = FontWeight.Bold,
+        // Judul seksi: sama dengan judul kelompok di Tugas Saya (18 ExtraBold)
+        style = MaterialTheme.typography.titleLarge,
         color = PrimaryText,
         modifier = Modifier.padding(start = 4.dp, bottom = 8.dp)
     )
@@ -312,10 +340,12 @@ private fun KartuRiwayatStatus(tugas: Tugas) {
 @Composable
 private fun KartuPutih(isi: @Composable () -> Unit) {
     Surface(
-        modifier = Modifier.fillMaxWidth(),
+        // Bayangan kartu sama dengan kartu daftar di Tugas Saya (token bayanganKartu)
+        modifier = Modifier
+            .fillMaxWidth()
+            .bayanganKartu(RoundedCornerShape(24.dp)),
         shape = RoundedCornerShape(24.dp),
-        color = CeklistSurface,
-        shadowElevation = 1.dp
+        color = CeklistSurface
     ) {
         Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp)) {
             isi()
@@ -378,96 +408,70 @@ fun LabelStatusTugas(statusDariServer: String) {
     }
 }
 
-/**
- * Tombol bawah: "Tandai selesai" (biru penuh) atau "Tandai belum selesai" (garis tepi).
- * Jika onEdit / onHapus diisi, tombol Edit dan Hapus muncul di atasnya.
- */
+/** Tombol ikon bulat di bar atas (Edit / Hapus): gaya kaca putih yang sama dengan tombol kembali. */
+@Composable
+private fun TombolIkonBulat(ikon: JenisIkon, warna: Color, aktif: Boolean, onKlik: () -> Unit) {
+    Box(
+        modifier = Modifier
+            .size(48.dp)
+            .kacaPutih(CircleShape)
+            .clickable(enabled = aktif, onClick = onKlik),
+        contentAlignment = Alignment.Center
+    ) {
+        IkonUc2(jenis = ikon, warna = warna, ukuran = 20.dp)
+    }
+}
+
+/** Merah crimson yang sama dengan kartu filter "Terlambat" (khusus aksi Hapus). */
+private val WarnaCrimson = Color(0xFFB91C1C)
+
+/** Warna navy yang sama dengan kartu filter "Semua" dan tombol "+". */
+private val WarnaNavy = Color(0xFF1E40AF)
+
+/** Satu tombol utama di bawah: "Tandai selesai" (navy penuh) atau "Tandai belum selesai" (garis tepi navy). */
 @Composable
 private fun TombolUbahStatus(
     sudahSelesai: Boolean,
     sedangMenyimpan: Boolean,
-    onKlik: () -> Unit,
-    onEdit: (() -> Unit)? = null,
-    onHapus: (() -> Unit)? = null
+    onKlik: () -> Unit
 ) {
-    Column(
+    Box(
         modifier = Modifier
             .fillMaxWidth()
             .navigationBarsPadding()
-            .padding(16.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp)
+            .padding(horizontal = 16.dp, vertical = 16.dp)
     ) {
-        if (onEdit != null || onHapus != null) {
-            Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                if (onEdit != null) {
-                    OutlinedButton(
-                        onClick = onEdit,
-                        modifier = Modifier
-                            .weight(1f)
-                            .height(52.dp),
-                        shape = RoundedCornerShape(50),
-                        border = BorderStroke(1.dp, CeklistBlue.copy(alpha = 0.5f)),
-                        colors = ButtonDefaults.outlinedButtonColors(
-                            containerColor = CeklistSurface,
-                            contentColor = CeklistBlue
-                        )
-                    ) {
-                        IkonUc2(jenis = JenisIkon.PENSIL, warna = CeklistBlue, ukuran = 18.dp)
-                        Spacer(Modifier.width(8.dp))
-                        Text("Edit", style = MaterialTheme.typography.labelLarge)
-                    }
-                }
-                if (onHapus != null) {
-                    OutlinedButton(
-                        onClick = onHapus,
-                        modifier = Modifier
-                            .weight(1f)
-                            .height(52.dp),
-                        shape = RoundedCornerShape(50),
-                        border = BorderStroke(1.dp, PriorityHigh.copy(alpha = 0.5f)),
-                        colors = ButtonDefaults.outlinedButtonColors(
-                            containerColor = CeklistSurface,
-                            contentColor = PriorityHigh
-                        )
-                    ) {
-                        IkonUc2(jenis = JenisIkon.SAMPAH, warna = PriorityHigh, ukuran = 18.dp)
-                        Spacer(Modifier.width(8.dp))
-                        Text("Hapus", style = MaterialTheme.typography.labelLarge)
-                    }
-                }
-            }
-        }
-
-        val modifierTombol = Modifier
+        val bentuk = RoundedCornerShape(50)
+        val dasar = Modifier
             .fillMaxWidth()
-            .height(52.dp)
+            .height(56.dp)
+            // Saat sedang menyimpan, tombol dibuat pudar dan tidak bisa diketuk
+            .alpha(if (sedangMenyimpan) 0.6f else 1f)
 
-        if (sudahSelesai) {
-            OutlinedButton(
-                onClick = onKlik,
-                enabled = !sedangMenyimpan,
-                modifier = modifierTombol,
-                shape = RoundedCornerShape(50),
-                border = BorderStroke(1.dp, CeklistBlue.copy(alpha = 0.5f)),
-                colors = ButtonDefaults.outlinedButtonColors(
-                    containerColor = CeklistSurface,
-                    contentColor = CeklistBlue
-                )
+        // Tandai selesai: gaya tombol "+" (navy). Tandai belum selesai: gaya kaca putih seperti navbar.
+        val modifierTombol = if (sudahSelesai) dasar.kacaPutih(bentuk) else dasar.tombolNavy(bentuk)
+
+        Box(
+            modifier = modifierTombol.clickable(enabled = !sedangMenyimpan, onClick = onKlik),
+            contentAlignment = Alignment.Center
+        ) {
+            // Tandai belum selesai: hitam netral di atas kaca putih, supaya tidak bersaing dengan aksi utama
+            val warnaIsi = if (sudahSelesai) PrimaryText else Color.White
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
-                Text("Tandai belum selesai", style = MaterialTheme.typography.labelLarge)
-            }
-        } else {
-            Button(
-                onClick = onKlik,
-                enabled = !sedangMenyimpan,
-                modifier = modifierTombol,
-                shape = RoundedCornerShape(50),
-                colors = ButtonDefaults.buttonColors(
-                    containerColor = CeklistBlue,
-                    contentColor = Color.White
+                // Ikon di depan teks: centang untuk menandai selesai, panah putar balik untuk membatalkan
+                IkonUc2(
+                    jenis = if (sudahSelesai) JenisIkon.URUNGKAN else JenisIkon.CENTANG,
+                    warna = warnaIsi,
+                    ukuran = 20.dp
                 )
-            ) {
-                Text("Tandai selesai", style = MaterialTheme.typography.labelLarge)
+                Text(
+                    text = if (sudahSelesai) "Tandai belum selesai" else "Tandai selesai",
+                    style = MaterialTheme.typography.labelLarge,
+                    color = warnaIsi
+                )
             }
         }
     }
@@ -476,10 +480,11 @@ private fun TombolUbahStatus(
 /* ---------------------- Keterangan waktu ---------------------- */
 
 /**
- * - Selesai sebelum/tepat tenggat  -> "tepat waktu"
- * - Selesai setelah tenggat        -> "telat 2 jam"
- * - Belum selesai, tenggat lewat   -> "lewat 32 menit"
- * - Belum selesai, tenggat belum   -> "sisa 2 hari"
+ * Kalimat di samping label status:
+ * - Belum selesai, tenggat belum lewat -> "Tersisa 59 menit"
+ * - Belum selesai, tenggat sudah lewat -> "Melewati tenggat 1 jam"
+ * - Selesai setelah tenggat            -> "Diselesaikan terlambat 1 jam"
+ * - Selesai sebelum/tepat tenggat      -> "Diselesaikan tepat waktu"
  */
 private fun keteranganWaktu(tugas: Tugas): String? {
     val tenggat = bacaTenggat(tugas.tenggat) ?: return null
@@ -487,11 +492,13 @@ private fun keteranganWaktu(tugas: Tugas): String? {
     if (tugas.selesai == 1) {
         val waktuSelesai = tugas.waktu_selesai?.let { bacaTenggat(it) } ?: return null
         val telatMs = waktuSelesai.time - tenggat.time
-        return if (telatMs <= 0) "tepat waktu" else "telat ${lamaWaktu(telatMs)}"
+        return if (telatMs <= 0) "Diselesaikan tepat waktu"
+        else "Diselesaikan terlambat ${lamaWaktu(telatMs)}"
     }
 
     val selisihMs = tenggat.time - Date().time
-    return if (selisihMs < 0) "lewat ${lamaWaktu(-selisihMs)}" else "sisa ${lamaWaktu(selisihMs)}"
+    return if (selisihMs < 0) "Melewati tenggat ${lamaWaktu(-selisihMs)}"
+    else "Tersisa ${lamaWaktu(selisihMs)}"
 }
 
 /** Mengubah milidetik menjadi teks "N menit" / "N jam" / "N hari". */
