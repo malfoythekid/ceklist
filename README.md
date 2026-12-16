@@ -10,7 +10,7 @@ Project Akhir Pemrograman Aplikasi Mobile – Kelompok 4.
 
 | Use Case | Package | Penanggung Jawab |
 |---|---|---|
-| UC-1 Mencatat dan menjadwalkan tugas (termasuk Beranda, edit, hapus) | `fitur_catat_tugas`, `Screen/` | Nanda Varesa Ramadhani |
+| UC-1 Mencatat dan menjadwalkan tugas | `fitur_catat_tugas`, `Screen/` | Nanda Varesa Ramadhani |
 | UC-2 Memantau status penyelesaian tugas | `fitur_pantau_status` | Zaskia Nasywa Ramdhani Abqoriyah |
 | UC-3 Merekap produktivitas bulanan | `fitur_rekap_produktivitas` | Ardian Akbar Rahmadi |
 
