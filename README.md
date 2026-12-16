@@ -4,7 +4,7 @@ Aplikasi Android untuk mencatat tugas beserta tenggat dan urgensinya, memantau s
 
 Dibangun dengan **Jetpack Compose, ViewModel + StateFlow, Coroutine, dan Retrofit** (client) yang terhubung ke **REST API Node.js + Express** dan **database MySQL**.
 
-Project Akhir Pemrograman Aplikasi Mobile – Kelompok 4.
+Project Akhir Pengembangan Aplikasi Mobile – Kelompok 4.
 
 ## Use Case
 
